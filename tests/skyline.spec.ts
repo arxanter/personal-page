@@ -241,6 +241,11 @@ test('inline expansion keeps the clock, playback and normal page navigation', as
 test('the panorama adapts from phone to landscape without scrolling the document sideways', async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    window.addEventListener('error', (event) => {
+      document.documentElement.dataset.pageError = event.message
+    })
+  })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const stage = page.locator('#panorama-stage')
@@ -281,6 +286,7 @@ test('the panorama adapts from phone to landscape without scrolling the document
   }
   await page.getByRole('button', { name: 'Collapse panorama' }).click()
   await expect(page.locator('#expand')).toHaveAttribute('aria-expanded', 'false')
+  expect(await page.locator('html').getAttribute('data-page-error')).toBeNull()
 })
 
 test('desktop expansion leaves room for the rest of the page', async ({ page }) => {

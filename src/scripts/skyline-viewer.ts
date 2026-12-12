@@ -100,12 +100,18 @@ export function setupViewer(scene: HTMLElement, reduced: MediaQueryList) {
   }
   stage.onlostpointercapture = () => stage.removeAttribute('data-dragging')
 
-  new ResizeObserver(() => {
+  function resizePanorama() {
     if (!expanded || pageWidth === document.documentElement.clientWidth) return
     const center =
       stage.scrollWidth > stage.clientWidth
         ? (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth
         : 0.53
     size(center)
+  }
+
+  // Changing the panorama width can also change the observed document height.
+  new ResizeObserver(() => {
+    if (expanded && pageWidth !== document.documentElement.clientWidth)
+      requestAnimationFrame(resizePanorama)
   }).observe(document.documentElement)
 }
