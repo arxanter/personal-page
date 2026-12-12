@@ -1,0 +1,113 @@
+import { smooth } from '../lib/daylight'
+import { shoreline } from '../lib/skyline'
+import { brush } from './brush'
+
+const anglers = [
+  { x: 62, y: shoreline - 7, dir: 1, shirt: '#a33618' },
+  { x: 244, y: shoreline - 10, dir: -1, shirt: '#216480' },
+]
+const navy = '#152e49'
+
+// Chairs, lanterns and beach rod holders only need painting when the light changes.
+export function fishing(ctx: CanvasRenderingContext2D, night: number) {
+  const opacity = smooth((night - 0.68) / 0.31)
+  if (!opacity) return
+  const { line, dot } = brush(ctx)
+  ctx.save()
+  ctx.lineCap = ctx.lineJoin = 'round'
+  ctx.globalAlpha = opacity
+  for (const { x, y, dir, shirt } of anglers) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(dir, 1)
+    // Folding chair, seated figure and a small pool of light on the sand.
+    const glow = ctx.createRadialGradient(8, -2, 0, 8, -2, 12)
+    glow.addColorStop(0, '#ffb835')
+    glow.addColorStop(0.46, '#ffcf7485')
+    glow.addColorStop(1, '#ffcf7400')
+    ctx.fillStyle = glow
+    ctx.fillRect(-4, -14, 24, 24)
+    line('#506781', 1.25, -5, -10, -3, -5, 4, 0)
+    line('#506781', 1.25, -4, 0, 3, -5)
+    line(navy, 1.65, -3.6, -5, 3, -5)
+    line(navy, 1.45, -1, -5, 3, -4.5, 5, 0)
+    line(shirt, 3.4, -1, -5, -1.7, -9)
+    line(navy, 1.2, -1, -8.5, 1, -6, 3, -6)
+    dot(-1, -12, 1.85, navy)
+    line(navy, 1.25, -2.8, -13.2, 2, -13.2)
+    line(navy, 3.6, 9, -3.4, 9, -1.6)
+    line('#fff0a8', 2.4, 9, -3.2, 9, -1.8)
+
+    const tip = dir === 1 ? 32 : 27
+    line(navy, 2, 15, 0, 17, -4)
+    line(navy, 1.15, 16, -2, tip, -21)
+    dot(19, -4.6, 1.55, navy)
+    ctx.beginPath()
+    ctx.moveTo(tip, -21)
+    ctx.quadraticCurveTo(tip + 6, -7, 51, shoreline - y + 7)
+    ctx.strokeStyle = '#395977a6'
+    ctx.lineWidth = 0.73
+    ctx.stroke()
+    dot(tip, -21, 3.7, '#88efaf45')
+    dot(tip, -21, 1.85, '#116358')
+    dot(tip, -21, 1.18, '#8effb4')
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
+export function seaLife(ctx: CanvasRenderingContext2D, t: number, night: number) {
+  const sun = smooth((0.27 - night) / 0.22)
+  const dark = smooth((night - 0.68) / 0.31)
+  if (!sun && !dark) return
+  const { line, dot } = brush(ctx)
+  ctx.save()
+  ctx.lineCap = ctx.lineJoin = 'round'
+  if (dark) {
+    for (const { x, y, dir } of anglers) {
+      const phase = t * 1.6 + x
+      ctx.globalAlpha = dark * (0.8 + 0.16 * Math.sin(phase))
+      dot(x + 9 * dir, y - 2.5, 1.05, '#fffcdc')
+      for (let i = 0; i < 4; i++) {
+        const drift = 3 * Math.sin(phase + i * 0.87)
+        ctx.globalAlpha = dark * (0.5 + 0.34 * Math.cos(phase + i))
+        ctx.fillStyle = '#ed9b27'
+        ctx.fillRect(x + 9 * dir + drift - 3, shoreline + 3 + 4 * i + drift * 0.22, 7 - i, 1.1)
+      }
+    }
+  } else {
+    ctx.globalAlpha = sun
+    // Two bathers tread water close to the surf.
+    for (const side of [-1, 1]) {
+      const phase = t * 1.65 + side * 2
+      const x = 353 + side * 8 + 1.3 * Math.sin(phase * 0.46)
+      const y = shoreline + 16 + side * 1.4 + Math.sin(phase)
+      line(navy, 2.1, x - 2, y - 1, x + 2, y - 1)
+      dot(x, y - 3.5 + 0.4 * Math.sin(phase), 1.85, navy)
+      const wave = side === 1 ? smooth((Math.sin(t * 0.58) - 0.8) * 5) : 0
+      line(navy, 1.35, x + 2, y - 1, x + 4.5, y - 0.4, x + 6, y - 1 - 5 * wave)
+      line('#57849c', 1, x - 5, y + 0.5, x + 5, y + 0.5)
+    }
+    // Alternate arms in the recovery stroke and tread water briefly on each turn.
+    const lap = (t + 8) % 84
+    const direction = lap < 42 ? 1 : -1
+    const along = Math.min(lap, 84 - lap)
+    const reach = smooth(Math.min(along, 42 - along) / 1.35)
+    const phase = t * 3.48 + 1.4
+    const x = 69 + along * 5.5 - 0.45 * Math.sin(phase * 2) * reach
+    const y = shoreline + 32 + Math.sin(t * 1.65) * 1.1
+    ctx.translate(x, y)
+    ctx.scale(direction * (0.45 + 0.55 * reach), 1)
+    const lift = Math.abs(Math.sin(phase)) * reach
+    line(navy, 1.6, -6, -0.6, 1, -1.1)
+    const head = -3.9 + reach * (1.55 + 0.45 * Math.cos(phase))
+    dot(3 * reach, head, 1.9, navy)
+    line('#db4a1d', 1.8, 3 * reach - 1, head - 1.1, 3 * reach + 0.9, head - 1.1)
+    const elbow = -4 * Math.cos(phase % Math.PI) * reach
+    line(navy, 1.48, -1, -1, elbow, -0.7 - 5 * lift, elbow * 1.6 + 2, -0.2 - 2 * lift)
+    line('#427d9d', 1, -11, 0, 6, 0.45)
+    dot(-9, -1.4 - lift, 1, '#80a2b3')
+    dot(-12, -1.25, 0.68, '#80a2b3')
+  }
+  ctx.restore()
+}

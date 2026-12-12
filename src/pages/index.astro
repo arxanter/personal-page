@@ -2,6 +2,7 @@
 import Entry from '../components/Entry.astro'
 import Experience from '../components/Experience.astro'
 import Shelf from '../components/Shelf.astro'
+import Skyline from '../components/Skyline.astro'
 import Page from '../layouts/Page.astro'
 import { getPosts, getBooks } from '../lib/content'
 
@@ -69,12 +70,7 @@ const [posts, books] = await Promise.all([getPosts(), getBooks()])
       </div>
     </div>
 
-    <img
-      width="960"
-      height="716"
-      src="/skyline.svg"
-      alt="Barcelona skyline with the Sagrada Família, Torre Glòries and waterfront."
-    />
+    <Skyline />
   </div>
   {posts.length > 0 && (
     <section id="writing">
