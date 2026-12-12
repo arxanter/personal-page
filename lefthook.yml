@@ -1,0 +1,27 @@
+glob_matcher: doublestar
+
+pre-commit:
+  jobs:
+    - name: oxfmt
+      glob: '**/*.{astro,js,mjs,ts,css,json,jsonc,md,yml,yaml}'
+      exclude: ['package-lock.json']
+      run: node_modules/.bin/oxfmt --write {staged_files}
+      stage_fixed: true
+    # Astro Check generates the content types required by type-aware Oxlint.
+    - name: types
+      run: npm run check
+    - group:
+        parallel: true
+        jobs:
+          - name: oxlint
+            glob: '**/*.{astro,ts,js,mjs}'
+            run: node_modules/.bin/oxlint --deny-warnings {staged_files}
+
+          - name: stylelint
+            glob: '**/*.css'
+            run: node_modules/.bin/stylelint --max-warnings 0 {staged_files}
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: node_modules/.bin/commitlint --edit "{1}"

@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "astro": true,
+  "singleQuote": true,
+  "semi": false,
+  "printWidth": 100,
+  "sortImports": true,
+  "ignorePatterns": ["package-lock.json"]
+}
