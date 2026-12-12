@@ -1,0 +1,103 @@
+---
+import styles from './EngineeringGuides.module.css'
+
+const guides = [
+  {
+    type: 'Standards',
+    entries: [
+      ['Architecture', 'Module boundaries and dependency rules for frontend apps.'],
+      ['Code style', 'Naming and formatting rules enforced by automated checks.'],
+      ['Observability', 'Error classification, severity levels, and frontend health metrics.'],
+    ],
+  },
+  {
+    type: 'Agreements',
+    entries: [
+      ['Testing', 'What to test at each level and how much coverage to aim for.'],
+      ['Releases', 'Who runs each check and what to do if a deployment fails.'],
+      ['Technical decisions', 'How teams use RFCs to weigh trade-offs and agree on a solution.'],
+    ],
+  },
+  {
+    type: 'Guides',
+    entries: [
+      ['Tools and libraries', 'Setup instructions, configuration, and integration examples.'],
+      ['AI skills', 'Reusable instructions for coding agents to run checks and fix issues.'],
+    ],
+  },
+]
+
+// The outline and the hit area share the same coordinates in the 500-unit viewBox.
+const tabWidth = 500 / guides.length
+
+function tabOutline(left: number, right: number) {
+  // At either end the tab flows directly into the outside edge.
+  const start =
+    left === 0 ? 'M0 48 V9 Q0 0 9 0' : `M0 48 Q0 40 8 40 H${left - 4} q5 0 6 -6 l4 -28 q1 -6 8 -6`
+  const end =
+    right === 500
+      ? 'H491 Q500 0 500 9 V48'
+      : `H${right - 14} q7 0 8 6 l4 28 q1 6 6 6 H492 Q500 40 500 48`
+  return `${start} ${end}`
+}
+---
+
+<div
+  class={styles.guides}
+  style={`--count: ${guides.length}`}
+  role="radiogroup"
+  aria-label="Engineering guides"
+>
+  {guides.map(({ type, entries }, index) => {
+    const id = 'guide-' + type.toLowerCase().replaceAll(' ', '-')
+    const left = Math.round(index * tabWidth)
+    const right = Math.round((index + 1) * tabWidth)
+    return (
+      <div
+        class={styles.file}
+        style={`--index: ${index + 1}; --start: ${left / 5}%; --width: ${(right - left) / 5}%`}
+      >
+        <input
+          type="radio"
+          name="engineering-guide"
+          id={id}
+          checked={index === 0}
+          aria-describedby={id + '-description'}
+        />
+        <label for={id}>{type}</label>
+        <div class={styles.sheet} data-guide={type}>
+          <svg aria-hidden="true" viewBox="0 0 500 48" preserveAspectRatio="none">
+            <path d={tabOutline(left, right)} vector-effect="non-scaling-stroke" />
+          </svg>
+          <span aria-hidden="true">{type}</span>
+          <dl class={styles.copy} id={id + '-description'}>
+            {entries.map(([title, description]) => (
+              <div>
+                <dt>{title}</dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    )
+  })}
+</div>
+
+<script>
+  const stack = Array.from(document.querySelectorAll<HTMLElement>('[data-guide]'))
+
+  // Only depth changes. The tab positions and keyboard order stay fixed.
+  function bringToFront(sheet: HTMLElement) {
+    stack.splice(stack.indexOf(sheet), 1)
+    stack.unshift(sheet)
+    for (const [level, item] of stack.entries()) {
+      item.style.setProperty('--level', String(level))
+    }
+  }
+
+  for (const sheet of stack) {
+    const radio = sheet.parentElement!.querySelector('input')!
+    radio.addEventListener('change', () => bringToFront(sheet))
+  }
+</script>

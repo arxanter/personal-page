@@ -1,0 +1,71 @@
+---
+import styles from './Page.module.css'
+import '../styles/global.css'
+interface Props {
+  title?: string
+  description?: string
+  canonical?: string
+  image?: string
+  noindex?: boolean
+}
+const {
+  title,
+  description = 'Anton Zhedik, Lead Engineer on Manychat’s platform team in Barcelona. Articles, notes and a reading log.',
+  canonical,
+  image,
+  noindex,
+} = Astro.props
+const home = Astro.url.pathname === '/'
+const pageTitle = title ? title + ' · Anton Zhedik' : 'Anton Zhedik · Lead Engineer at Manychat'
+const absolute = (path: string) => Astro.site && new URL(path, Astro.site)
+const nav = [
+  { href: '/#experience', label: 'Experience' },
+  { href: '/#consulting', label: 'Consulting' },
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    {(noindex || !Astro.site || import.meta.env.DEV) && <meta name="robots" content="noindex" />}
+    {Astro.site && <link rel="canonical" href={canonical ?? absolute(Astro.url.pathname)} />}
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={image ? 'article' : 'website'} />
+    {Astro.site && <meta property="og:url" content={absolute(Astro.url.pathname)} />}
+    {Astro.site && image && <meta property="og:image" content={absolute(image)} />}
+    <title>{pageTitle}</title>
+  </head>
+  <body id="top">
+    <a class={styles.skip} href="#main">
+      Skip to content
+    </a>
+    {!home && (
+      <header class={styles.header}>
+        <nav class={styles.nav} aria-label="Main">
+          <a class={styles.home} href="/">
+            ← Home
+          </a>
+          {nav.map(({ href, label }) => (
+            <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+      </header>
+    )}
+    <main class={styles.main} id="main">
+      <slot />
+    </main>
+    <footer class={styles.footer}>
+      <span>Anton Zhedik · Barcelona</span>
+      <div class={styles.links}>
+        <a href="https://github.com/arxanter/personal-page">Source on GitHub ↗</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

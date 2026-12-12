@@ -1,0 +1,242 @@
+.guides {
+  --tab-height: 44px;
+  --offset: calc((var(--count) - 1) * 3px);
+  --reach: min(3vw, 5.5%);
+
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  margin: calc(16px + var(--offset)) calc((var(--count) - 1) * 1px) 10px 0;
+}
+
+.file {
+  --level: var(--index);
+
+  display: contents;
+}
+
+/* Before enhancement the selected sheet still comes to the front. */
+.file:has(input:checked) ~ .file {
+  --level: calc(var(--index) - 1);
+}
+
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+/* Stationary hit areas stay usable while their sheets move. */
+.file label,
+.sheet span {
+  position: absolute;
+  left: var(--start);
+  width: var(--width);
+}
+
+.file label {
+  top: calc(-1 * var(--offset));
+  height: calc(var(--offset) + var(--tab-height));
+  z-index: 10;
+  cursor: pointer;
+  color: transparent;
+  overflow: hidden;
+  font-size: 0;
+}
+
+.file input:focus-visible + label {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.sheet {
+  --paper: #f3f5f5;
+  --edge: #b8c2ca;
+
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: var(--tab-height) 1fr;
+  position: relative;
+  z-index: calc(var(--count) - var(--level));
+  pointer-events: none;
+  color: var(--sub);
+  translate: calc(1px * var(--level)) calc(-3px * var(--level));
+}
+
+/* Keep the tab and both shoulders in one path. Only the straight sides stretch. */
+.sheet svg {
+  position: absolute;
+  left: 0;
+  translate: 0.5px;
+  width: calc(100% - 1px);
+  height: calc(var(--tab-height) * 1.2);
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--edge);
+}
+
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--tab-height) + 8px) 0 0;
+  border: 1px solid var(--edge);
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+  background: var(--paper);
+}
+
+.sheet span {
+  top: 0;
+  height: var(--tab-height);
+  display: grid;
+  place-items: center;
+  font: 500 13px/1.1 var(--mono);
+  white-space: nowrap;
+}
+
+.copy {
+  display: grid;
+  align-content: space-evenly;
+  row-gap: 9px;
+  grid-row: 2;
+  position: relative;
+  visibility: hidden;
+  margin: 0;
+  padding: 14px 18px 16px;
+  min-height: 110px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.copy dt {
+  display: inline;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.copy dd {
+  display: inline;
+  margin: 0;
+  color: var(--sub);
+}
+
+.copy dd::before {
+  content: ' — ';
+}
+
+.file input:checked ~ .sheet {
+  --paper: #fffefa;
+
+  z-index: calc(var(--count) + 1);
+  translate: 0;
+  color: var(--accent);
+}
+
+@media screen {
+  .file input:checked ~ .sheet {
+    filter: drop-shadow(0 3px 4px #172a431c);
+  }
+}
+
+.file input:checked ~ .sheet span {
+  font-weight: 600;
+}
+
+.file input:checked ~ .sheet .copy {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .file input:not(:checked) + label:hover + .sheet {
+    color: var(--accent);
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* The two offsets cancel at rest. On selection the first draws the file out,
+     the second slides it back over the deck. Both reverse together on exit. */
+  .sheet {
+    rotate: 0.8deg;
+    translate: calc(var(--reach) + 1px * var(--level)) calc(13px - 3px * var(--level));
+    transform: rotate(-0.8deg) translate(calc(-1 * var(--reach)), -13px);
+    transition:
+      translate 220ms ease,
+      rotate 220ms ease,
+      transform 220ms ease,
+      z-index 0s 85ms;
+  }
+
+  .copy {
+    opacity: 0;
+    transition:
+      opacity 140ms ease-in,
+      visibility 140ms;
+  }
+
+  .file input:checked ~ .sheet {
+    transform: none;
+    rotate: none;
+    transition:
+      translate 145ms ease-out,
+      rotate 145ms ease-out,
+      transform 230ms 115ms cubic-bezier(0.2, 0.65, 0.25, 1),
+      z-index 0s 85ms;
+  }
+
+  .file input:checked ~ .sheet .copy {
+    opacity: 1;
+    transition: opacity 155ms 38ms ease-out;
+  }
+}
+
+@media (width > 960px) {
+  .guides {
+    flex: 1;
+    margin-block: calc(10px + var(--offset)) 0;
+  }
+
+  .copy {
+    row-gap: 5px;
+    padding: 10px 14px 12px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}
+
+@media (width <= 460px) {
+  .sheet span {
+    font-size: 12px;
+  }
+
+  .copy {
+    padding-inline: 14px;
+  }
+}
+
+@media (width <= 375px) {
+  .sheet span {
+    font-family: var(--display);
+  }
+}
+
+@media print {
+  .guides,
+  .sheet {
+    display: block;
+    translate: none;
+  }
+
+  .sheet::before,
+  .file :is(input, label, svg, span) {
+    display: none;
+  }
+
+  .copy {
+    visibility: visible;
+    min-height: 0;
+    break-inside: avoid;
+  }
+}

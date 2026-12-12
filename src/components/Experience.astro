@@ -1,0 +1,166 @@
+---
+import EngineeringGuides from './EngineeringGuides.astro'
+
+import shared from '../styles/shared.module.css'
+import styles from './Experience.module.css'
+
+const stack = {
+  Frontend: ['TypeScript', 'React', 'Next.js', 'Vue.js', 'Redux Toolkit', 'Storybook', 'Electron'],
+  'Backend & data': ['Python', 'FastAPI', 'SQLAlchemy ORM', 'Node.js', 'Fastify', 'Drizzle ORM'],
+  'APIs & integrations': [
+    'OpenAPI',
+    'Orval',
+    'WebSockets',
+    'Better Auth',
+    'Google OAuth 2.0',
+    'Stripe SDK',
+  ],
+  Testing: ['Playwright', 'Vitest', 'Jest', 'React Testing Library'],
+  'Build & code quality': ['Vite', 'Webpack', 'ESLint', 'Oxlint', 'Oxfmt', 'Biome', 'uv', 'Ruff'],
+  'Delivery & monitoring': ['GitHub Actions', 'Cloudflare Pages', 'Dokploy', 'Sentry', 'Grafana'],
+}
+const featuredTools = [
+  'TypeScript',
+  'React',
+  'Next.js',
+  'Playwright',
+  'Fastify',
+  'Drizzle ORM',
+  'Node.js',
+  'Python',
+  'Vue.js',
+  'GitHub Actions',
+]
+const toolCount = Object.values(stack).flat().length
+---
+
+<section id="experience" class={styles.section} aria-labelledby="experience-title">
+  <div class={shared.between}>
+    <h2 id="experience-title">Experience</h2>
+    <a class={shared.more} href="https://www.linkedin.com/in/antonzhedik">
+      LinkedIn profile ↗
+    </a>
+  </div>
+  <div class={styles.experience}>
+    <div id="career" class={styles.career}>
+      <script is:inline>
+        // Reserve the collapsed layout while the module loads, even on a direct link.
+        {
+          const career = document.currentScript.parentElement
+          career.setAttribute('data-pending', '')
+          document.addEventListener('DOMContentLoaded', () =>
+            career.removeAttribute('data-pending'),
+          )
+        }
+      </script>
+      <div class={styles.paper}>
+        <div class={styles.excerpt} id="career-excerpt">
+          <p>
+            My career began in mechanical design. Coding was a hobby until I co-founded a startup
+            with a classmate and built apps to control smart home devices.
+          </p>
+          <div class={styles.story} id="career-story">
+            <p>
+              My first frontend role was at Domclick, improving the customer portal and refactoring
+              a property pricing tool.
+            </p>
+            <p>
+              Team leadership came next at TASS, where I helped form the agency’s first in-house
+              engineering team and led the rebuild of its news site.
+            </p>
+            <p>
+              From there, I moved into healthcare. My team at Impress worked to improve clinic
+              utilization, integrate newly acquired clinics, and simplify booking and scheduling for
+              staff.
+            </p>
+            <p>
+              Today, my work at Manychat spans frontend architecture, build tools, and CI/CD.
+              Rebuilding the UI testing setup with Playwright gave each suite an isolated
+              environment, making tests more reliable and easier to run.
+            </p>
+            <p>
+              For production monitoring, I defined frontend health metrics and built Grafana
+              dashboards. Severity levels and tags simplified error triage in Sentry.
+            </p>
+            <p>
+              More recently, I’ve contributed to reusable skills for AI coding agents and CI/CD
+              guardrails that help agents fix mistakes and rerun failed checks.
+            </p>
+          </div>
+        </div>
+      </div>
+      <button
+        type="button"
+        class={styles.read}
+        aria-controls="career-story"
+        aria-expanded="false"
+        hidden
+      >
+        <span>Read the full story</span>
+        <span>Show less</span>
+        <svg
+          width="16"
+          height="16"
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        >
+          <path d="M3 6l5 5 5-5" />
+        </svg>
+      </button>
+    </div>
+
+    <div class={styles.leadership}>
+      <h3>Leading teams</h3>
+      <p>
+        As a team lead, I helped shape how we worked, both within my team and across the company.
+      </p>
+      <ul>
+        <li>Built long-term roadmaps and set short-term priorities.</li>
+        <li>Defined each stage of development, from planning to release.</li>
+        <li>Led planning sessions, backlog refinement, and retrospectives.</li>
+        <li>Set up the company-wide interview process.</li>
+      </ul>
+    </div>
+    <div class={styles.standards}>
+      <h3>Setting engineering standards</h3>
+      <EngineeringGuides />
+    </div>
+  </div>
+  <details class={styles.stack}>
+    <summary>
+      <span class={styles.title}>Tech stack</span>
+      <span class={styles.preview}>
+        {featuredTools.map((tool, index) => (
+          <span>
+            {index > 0 && '· '}
+            {tool}
+          </span>
+        ))}
+      </span>
+      <span class={styles.show}>Show all {toolCount}</span>
+      <span class={styles.hide}>Collapse</span>
+    </summary>
+    <dl>
+      {Object.entries(stack).map(([group, tools]) => (
+        <div>
+          <dt class={shared.meta}>{group}</dt>
+          <dd>
+            <ul>
+              {tools.map((tool) => (
+                <li>{tool}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </details>
+</section>
+<script>
+  import { initCareer } from './career'
+
+  initCareer()
+</script>
