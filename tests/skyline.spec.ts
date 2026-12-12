@@ -1,0 +1,306 @@
+import { test, expect } from '@playwright/test'
+
+test.use({ timezoneId: 'America/New_York' })
+
+test('Barcelona time runs independently of the visitor clock and manual preview', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-12T21:15:30Z') })
+  await page.goto('/')
+  const time = page.locator('#local-time')
+  const range = page.getByRole('slider', { name: 'Preview time in Barcelona' })
+  const live = page.getByRole('button', { name: 'Return to Barcelona time' })
+  await expect(time).toHaveText('22:15')
+  await expect(live).toBeDisabled()
+  await page.clock.fastForward(60000)
+  await expect(time).toHaveText('22:16')
+  const night = await page.locator('#scene').screenshot()
+  await range.fill('720')
+  await range.press('ArrowRight')
+  await expect(range).toHaveAttribute('aria-valuetext', '12:01')
+  await expect(live).toBeEnabled()
+  await page.clock.fastForward(60000)
+  await expect(time).toHaveText('12:01')
+  expect(await page.locator('#scene').screenshot()).not.toEqual(night)
+  await live.click()
+  await expect(time).toHaveText('22:17')
+  await expect(live).toBeDisabled()
+  await expect(range).toBeFocused()
+})
+
+test('reduced motion, playback and scrolling only redraw the necessary layers', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-12T11:15:10Z'))
+  await page.addInitScript(() => {
+    // oxlint-disable-next-line typescript/unbound-method -- The wrapper passes the original canvas context via apply.
+    const paint = CanvasRenderingContext2D.prototype.clearRect
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      const canvas = this.canvas
+      canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1)
+      paint.apply(this, args)
+    }
+  })
+  await page.goto('/')
+  const scene = page.locator('#scene')
+  const plane = page.locator('#flight')
+  await expect(plane).toHaveCSS('animation-play-state', 'paused')
+  const count = async (id = 'movement') =>
+    Number(await page.locator('#' + id).getAttribute('data-draws'))
+  await expect.poll(() => count()).toBeGreaterThan(0)
+  const still = await count()
+  await page.waitForTimeout(300)
+  expect(await count()).toBe(still)
+  const city = await count('skyline')
+  const flock = await count('birds')
+  await page.getByRole('button', { name: 'Play animation' }).click()
+  await expect(plane).toHaveCSS('animation-play-state', 'running')
+  await expect.poll(() => count()).toBeGreaterThan(still + 3)
+  expect(await count('skyline')).toBe(city)
+  const rates = await page.evaluate(() =>
+    ['birds', 'beach', 'movement'].map((id) => Number(document.getElementById(id)!.dataset.draws)),
+  )
+  expect(rates[0]).toBe(rates[1])
+  expect(rates[0] - flock).toBeGreaterThan(rates[2] - still)
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  )
+  await expect(scene).not.toBeInViewport()
+  await expect(plane).toHaveCSS('animation-play-state', 'paused')
+  await page.waitForTimeout(150)
+  const away = await count()
+  const beachAway = await count('beach')
+  const birdsAway = await count('birds')
+  await page.waitForTimeout(300)
+  expect(await count()).toBe(away)
+  expect(await count('beach')).toBe(beachAway)
+  expect(await count('birds')).toBe(birdsAway)
+  await scene.scrollIntoViewIfNeeded()
+  await expect.poll(() => count()).toBeGreaterThan(away + 2)
+  await page.getByRole('button', { name: 'Pause animation' }).click()
+  await page.waitForTimeout(150)
+  await expect(plane).toHaveCSS('animation-play-state', 'paused')
+  const paused = await count()
+  const beachPaused = await count('beach')
+  await page.waitForTimeout(300)
+  expect(await count()).toBe(paused)
+  expect(await count('beach')).toBe(beachPaused)
+})
+
+test('swimmers give way to anglers while bikes and waves keep moving after sunset', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-12T11:00:10Z'))
+  await page.goto('/')
+  await page.locator('#scene[data-ready]').waitFor()
+  const overlay = page.locator('#movement')
+  const beachVisible = () =>
+    page.locator('#beach').evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!
+      // Only the upper part of this strip carries bikes after dark.
+      const top = Math.round(canvas.height * 0.47)
+      const band = ctx.getImageData(0, top, canvas.width, canvas.height - top)
+      return band.data.some((value, i) => i % 4 === 3 && value > 0)
+    })
+  // The two groups live on different layers. Sample in local drawing coordinates.
+  const shore = () =>
+    page.evaluate(() => {
+      function hasInk(id: string, x: number, y: number, w: number, h: number) {
+        const ctx = document.querySelector<HTMLCanvasElement>(id)!.getContext('2d')!
+        const m = ctx.getTransform()
+        const band = ctx.getImageData(x * m.a, y * m.d + m.f, w * m.a, h * m.d)
+        return band.data.some(
+          (value, i) =>
+            i % 4 === 0 && value < 50 && band.data[i + 1] < 80 && band.data[i + 3] > 230,
+        )
+      }
+      return {
+        bathers: hasInk('#movement', 338, 289, 34, 15),
+        angler: hasInk('#skyline', 56, 260, 12, 16),
+      }
+    })
+  await expect.poll(shore).toEqual({ bathers: true, angler: false })
+  await expect.poll(beachVisible).toBe(true)
+  await page.getByRole('slider').fill('0')
+  await expect.poll(beachVisible).toBe(false)
+  await expect.poll(shore).toEqual({ bathers: false, angler: true })
+  const lights = await page.locator('#beach').evaluate((canvas: HTMLCanvasElement) => {
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    let rear = false,
+      front = false
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] < 120 || pixels[i] < 220) continue
+      if (pixels[i + 1] < 100) rear = true
+      if (pixels[i + 1] > 175) front = true
+    }
+    return { rear, front }
+  })
+  expect(lights).toEqual({ rear: true, front: true })
+  const water = () =>
+    overlay.evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!
+      const top = Math.ceil(canvas.height * 0.82)
+      const data = ctx.getImageData(0, top, canvas.width, canvas.height - top).data
+      let hash = 0
+      for (let i = 3; i < data.length; i += 4) hash = (Math.imul(hash, 31) + data[i]) | 0
+      return hash
+    })
+  const before = await water()
+  await page.getByRole('button', { name: 'Play animation' }).click()
+  await expect.poll(water).not.toBe(before)
+  await expect.poll(beachVisible).toBe(false)
+})
+
+test('daytime workout moves from the bar to the bike while the court is active', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-12T12:15:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-12T12:15:02Z'))
+  await page.goto('/')
+  const overlay = page.locator('#beach')
+  // IntersectionObserver can report visibility after the first simulated frame.
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(100)
+      return page.locator('#scene[data-ready]').count()
+    })
+    .toBe(1)
+  // Look only at the moving figures below the promenade. Equipment is on the other canvas.
+  const activity = () =>
+    overlay.evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!
+      const scale = canvas.width / 480
+      const occupied = (x: number, width: number) => {
+        const pixels = ctx.getImageData(
+          x * scale,
+          249 * ctx.getTransform().d + ctx.getTransform().f,
+          width * scale,
+          22 * scale,
+        )
+        return pixels.data.some((value, i) => i % 4 === 3 && value > 120)
+      }
+      return {
+        bar: occupied(114, 12),
+        bike: occupied(137, 14),
+        left: occupied(296, 64),
+        right: occupied(362, 65),
+      }
+    })
+  await expect.poll(activity).toEqual({ bar: true, bike: false, left: true, right: true })
+  await page.getByRole('button', { name: 'Play animation' }).click()
+  await page.clock.runFor(20000)
+  expect(await activity()).toEqual({ bar: false, bike: true, left: true, right: true })
+  await page.getByRole('slider').fill('0')
+  await page.clock.runFor(250)
+  expect(await activity()).toEqual({ bar: false, bike: false, left: false, right: false })
+})
+
+test('inline expansion keeps the clock, playback and normal page navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const stage = page.locator('#panorama-stage')
+  const toggle = page.locator('#expand')
+  const slider = page.getByRole('slider')
+  await slider.fill('735')
+  const size = () => page.locator('#skyline').evaluate((c: HTMLCanvasElement) => c.width)
+  const compact = await size()
+  const originalY = await page.evaluate(() => scrollY)
+  await toggle.click()
+  await expect(toggle).toHaveAccessibleName('Collapse panorama')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect.poll(size).toBeGreaterThan(compact)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible()
+  await expect(slider).toHaveValue('735')
+  const dimensions = () =>
+    stage.evaluate((s) => [
+      s.clientWidth,
+      document.documentElement.scrollWidth,
+      document.documentElement.clientWidth,
+    ])
+  await expect.poll(dimensions).toEqual([704, 1280, 1280])
+  await expect(page.locator('#writing h2')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('figcaption button')).toHaveCount(3)
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(slider).toHaveValue('736')
+  await page.keyboard.press('Escape')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle).toBeFocused()
+  await expect.poll(size).toBe(compact)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(originalY)
+  await expect(slider).toHaveValue('736')
+  await page.getByRole('button', { name: 'Play animation' }).click()
+  await page.locator('#scene').click()
+  await expect(page.locator('#scene')).toHaveAttribute('data-playing', '')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await page.getByRole('link', { name: 'All writing →' }).click()
+  await expect(page).toHaveURL(/\/writing\/$/)
+})
+
+test('the panorama adapts from phone to landscape without scrolling the document sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const stage = page.locator('#panorama-stage')
+  await page.getByRole('button', { name: 'Expand panorama' }).click()
+  const scroll = () => stage.evaluate((s) => s.scrollLeft)
+  await expect.poll(scroll).toBeGreaterThan(0)
+  const center = await scroll()
+  await page.mouse.move(260, 360)
+  await page.mouse.down()
+  await page.mouse.move(130, 360, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(scroll).toBeGreaterThan(center + 100)
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [320, 568],
+    [1440, 900],
+    [1440, 720],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const expected = width <= 850 ? width : Math.min(864, Math.round(height * 0.88))
+    await expect
+      .poll(() => stage.evaluate((s) => [s.clientWidth, document.documentElement.scrollWidth]))
+      .toEqual([expected, width])
+    await expect
+      .poll(() => stage.evaluate((s) => s.scrollWidth))
+      .toBe(width <= 850 ? Math.max(width, Math.min(width * 2, 720)) : expected)
+    await expect
+      .poll(() => page.locator('#skyline').evaluate((c: HTMLCanvasElement) => c.width))
+      .toBeLessThanOrEqual(2400)
+    const controls = await page
+      .locator('figcaption button')
+      .evaluateAll((bs) =>
+        bs.map((b) => b.getBoundingClientRect()).every((r) => r.left >= 0 && r.right <= innerWidth),
+      )
+    expect(controls).toBe(true)
+  }
+  await page.getByRole('button', { name: 'Collapse panorama' }).click()
+  await expect(page.locator('#expand')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('desktop expansion leaves room for the rest of the page', async ({ page }) => {
+  await page.goto('/')
+  const stage = page.locator('#panorama-stage')
+  for (const [width, height] of [
+    [1024, 600],
+    [1280, 720],
+    [1440, 900],
+    [1920, 1080],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.getByRole('button', { name: 'Expand panorama' }).click()
+    await expect(stage).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('#writing h2')).toBeInViewport({ ratio: 1 })
+    if (height >= 1080) await expect(page.locator('h1')).toBeInViewport({ ratio: 1 })
+    const box = (await stage.boundingBox())!
+    expect(box.width).toBeLessThanOrEqual(864)
+    expect(Math.abs(box.x * 2 + box.width - width)).toBeLessThan(1)
+    await page.getByRole('button', { name: 'Collapse panorama' }).click()
+  }
+})

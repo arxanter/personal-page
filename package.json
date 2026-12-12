@@ -14,7 +14,8 @@
     "format:check": "oxfmt --check .",
     "lint": "astro sync && oxlint --deny-warnings . && stylelint \"src/**/*.css\" --max-warnings 0",
     "check": "astro check && tsc --noEmit",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "test": "npm run build && (cd tests/fixtures && astro build) && node --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
     "verify": "npm run format:check && npm run lint && npm run check && npm test"
   },
   "dependencies": {
