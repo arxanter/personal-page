@@ -1,0 +1,78 @@
+.cta {
+  padding: 10px 19px;
+  border-radius: 40px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 500;
+  display: inline-block;
+}
+
+.cta:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: 62% 1fr;
+  gap: 4%;
+  align-items: center;
+}
+
+.editor p {
+  font-size: 16px;
+  color: var(--sub);
+  margin-top: 10px;
+}
+
+.editor label {
+  display: block;
+  margin: 20px 0 4px;
+}
+
+.editor input {
+  font: 16px var(--mono);
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: transparent;
+  padding: 12px;
+  margin-bottom: 20px;
+}
+
+.editor button {
+  margin-right: 20px;
+}
+
+.studies {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 50px 0;
+}
+
+.studies button:hover {
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.studies svg,
+.editor svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (width <= 850px) {
+  .editor {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .studies {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

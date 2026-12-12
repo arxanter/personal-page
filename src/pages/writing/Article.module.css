@@ -1,0 +1,94 @@
+.piece {
+  max-width: 800px;
+  margin: 44px auto 75px;
+}
+
+.piece .meta {
+  margin: 50px 0 14px;
+}
+
+.piece h1 {
+  font-size: clamp(37px, 5vw, 62px);
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+
+.piece > figure {
+  margin: 32px 0 42px;
+}
+
+.prose,
+.next {
+  overflow-wrap: anywhere;
+  max-width: 65ch;
+  margin: auto;
+  font:
+    20px/1.75 Georgia,
+    serif;
+}
+
+.prose p {
+  margin: 1.25em 0;
+}
+
+.prose h2 {
+  font-size: 32px;
+  margin-top: 48px;
+}
+
+.prose pre {
+  padding: 24px;
+  background: #f2efe6;
+  overflow: auto;
+  font: 15px/1.65 var(--mono);
+}
+
+.prose img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+.prose img + em {
+  margin-top: 9px;
+  letter-spacing: 0;
+}
+
+.next {
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  display: block;
+  margin-top: 54px;
+}
+
+.next .meta {
+  display: block;
+  margin: 0 0 6px;
+}
+
+@media (width <= 620px) {
+  .piece {
+    margin-top: 30px;
+  }
+
+  .piece .meta {
+    margin-top: 34px;
+  }
+
+  .prose {
+    font-size: 18px;
+  }
+}
+
+.prose p:has(img) + p > em:only-child {
+  display: block;
+  margin-top: -1em;
+  color: var(--sub);
+  font: 14px/1.5 var(--mono);
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+}

@@ -1,0 +1,70 @@
+---
+import Page from '../../layouts/Page.astro'
+import { printV1 } from '../../lib/print'
+
+import shared from '../../styles/shared.module.css'
+import styles from './Studio.module.css'
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { page: undefined } }] : []
+}
+const samples = ['har', 'ci', 'modules', 'electron', 'sea', 'flow', 'swell', 'wind']
+---
+
+<Page title="Cover studio" noindex>
+  <div class:list={[shared.between, shared.heading]}>
+    <h1>
+      Cover studio<span>.</span>
+    </h1>
+    <span class={shared.meta}>Local tool · v1</span>
+  </div>
+  <div class={styles.editor}>
+    <div id="preview" class={shared.print} aria-hidden="true" set:html={printV1(samples[0])} />
+    <div>
+      <h3>One print per story</h3>
+      <p>Pick a study or shuffle. Save the seed in your Markdown file to reproduce the cover.</p>
+      <label class={shared.meta} for="seed">
+        Cover seed
+      </label>
+      <input id="seed" value={samples[0]} maxlength="64" autocomplete="off" spellcheck="false" />
+      <button class={styles.cta} id="shuffle">
+        Shuffle ↻
+      </button>
+      <a id="download" class={shared.more} download>
+        Save SVG ↓
+      </a>
+    </div>
+  </div>
+  <div class={styles.studies}>
+    {samples.map((seed) => (
+      <button data-seed={seed} aria-label={'Preview seed ' + seed} set:html={printV1(seed)} />
+    ))}
+  </div>
+</Page>
+<script>
+  import { printV1 } from '../../lib/print'
+  const seed = document.querySelector<HTMLInputElement>('#seed')!
+  const download = document.querySelector<HTMLAnchorElement>('#download')!
+  const preview = document.querySelector('#preview')!
+  function refresh() {
+    const value = seed.value.trim()
+    const svg = printV1(value)
+    preview.innerHTML = svg
+    download.hidden = !value
+    download.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+    download.download =
+      'cover-' + (value.replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'v1') + '.svg'
+  }
+  seed.oninput = refresh
+  document.querySelector<HTMLButtonElement>('#shuffle')!.onclick = () => {
+    seed.value = crypto.getRandomValues(new Uint32Array(1))[0].toString(36)
+    refresh()
+  }
+  for (const sample of document.querySelectorAll<HTMLButtonElement>('button[data-seed]')) {
+    sample.onclick = () => {
+      seed.value = sample.dataset.seed!
+      refresh()
+    }
+  }
+  refresh()
+</script>

@@ -1,0 +1,61 @@
+---
+import Entry from '../../components/Entry.astro'
+import Page from '../../layouts/Page.astro'
+import { getPosts } from '../../lib/content'
+
+import shared from '../../styles/shared.module.css'
+import styles from './Archive.module.css'
+const posts = await getPosts()
+---
+
+<Page
+  title="Writing"
+  description="Articles and short notes on frontend engineering by Anton Zhedik."
+>
+  <div class:list={[shared.between, shared.heading]}>
+    <h1>
+      Writing<span>.</span>
+    </h1>
+    {new Set(posts.map((post) => post.data.kind)).size > 1 && (
+      <div
+        class={styles.filters}
+        id="writing-filters"
+        role="group"
+        aria-label="Filter writing"
+        hidden
+      >
+        <button aria-pressed="true" data-filter="all">
+          All
+        </button>
+        <button aria-pressed="false" data-filter="article">
+          Articles
+        </button>
+        <button aria-pressed="false" data-filter="note">
+          Notes
+        </button>
+      </div>
+    )}
+  </div>
+  <div id="archive">
+    {posts.length === 0 && <p>No articles or notes yet.</p>}
+    {posts.map((post) => (
+      <Entry post={post} heading="h2" />
+    ))}
+  </div>
+</Page>
+<script>
+  const filters = document.querySelector<HTMLElement>('#writing-filters')
+  if (filters) {
+    const buttons = filters.querySelectorAll('button')
+    const entries = document.querySelectorAll<HTMLElement>('#archive [data-kind]')
+    filters.hidden = false
+    for (const button of buttons) {
+      button.onclick = () => {
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
+        for (const entry of entries)
+          entry.hidden =
+            button.dataset.filter !== 'all' && button.dataset.filter !== entry.dataset.kind
+      }
+    }
+  }
+</script>

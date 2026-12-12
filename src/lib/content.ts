@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
 
+import { printV1 } from './print'
 import { bookSources, writingSources } from './sources'
 
 export type Post = CollectionEntry<'writing'>
@@ -25,4 +26,18 @@ export async function getBooks() {
   if (!bookSources.pattern.length) return []
   const entries = await getCollection('books', visible)
   return entries.sort((a, b) => b.data.finished.getTime() - a.data.finished.getTime())
+}
+
+export async function coverPaths() {
+  const seen = new Map<string, string>()
+  return (await getPosts()).map((post) => {
+    const svg = printV1(post.data.cover.seed)
+    const previous = seen.get(svg)
+    if (previous)
+      throw new Error(
+        'Duplicate cover for ' + post.id + ' and ' + previous + '. Pick a different seed.',
+      )
+    seen.set(svg, post.id)
+    return { params: { id: post.id }, props: { svg } }
+  })
 }

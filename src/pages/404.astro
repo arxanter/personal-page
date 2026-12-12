@@ -1,0 +1,17 @@
+---
+import Page from '../layouts/Page.astro'
+
+import shared from '../styles/shared.module.css'
+import styles from './writing/Article.module.css'
+---
+
+<Page title="Page not found" noindex>
+  <div class={styles.piece}>
+    <h1>
+      Page not found<span>.</span>
+    </h1>
+    <a class={shared.more} href="/writing/">
+      Browse all writing →
+    </a>
+  </div>
+</Page>

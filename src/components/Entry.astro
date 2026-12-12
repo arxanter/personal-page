@@ -1,0 +1,30 @@
+---
+import { type Post, formatDate, isoDate } from '../lib/content'
+
+import shared from '../styles/shared.module.css'
+import styles from './Entry.module.css'
+interface Props {
+  post: Post
+  heading?: 'h2' | 'h3'
+}
+const { post, heading: Heading = 'h3' } = Astro.props
+const { title, summary, published, kind, draft, preview } = post.data
+---
+
+<a
+  class:list={[styles.entry, Heading === 'h2' ? styles.archive : styles.recent]}
+  data-kind={kind}
+  href={'/writing/' + post.id + '/'}
+>
+  <div class={shared.print}>
+    <img alt="" src={'/covers/' + post.id + '.svg'} width="960" height="480" />
+  </div>
+  <div class:list={[shared.info, styles.info]}>
+    <div class:list={[shared.meta, styles.meta]}>
+      {kind} <span>/</span> <time datetime={isoDate(published)}>{formatDate(published)}</time>
+      {draft ? ' · Draft' : preview ? ' · Preview' : ''}
+    </div>
+    <Heading>{title}</Heading>
+    <p>{summary}</p>
+  </div>
+</a>

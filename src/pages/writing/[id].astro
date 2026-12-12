@@ -1,0 +1,61 @@
+---
+import { render } from 'astro:content'
+
+import Page from '../../layouts/Page.astro'
+import { getPosts, type Post, formatDate, isoDate } from '../../lib/content'
+
+import shared from '../../styles/shared.module.css'
+import styles from './Article.module.css'
+
+export async function getStaticPaths() {
+  const posts = await getPosts()
+  return posts.map((post, i) => ({
+    params: { id: post.id },
+    props: { post, next: posts.length > 1 ? posts[(i + 1) % posts.length] : undefined },
+  }))
+}
+interface Props {
+  post: Post
+  next?: Post
+}
+const { post, next } = Astro.props
+const { title, kind, source, summary, published, preview, draft, canonical } = post.data
+const { Content } = await render(post)
+---
+
+<Page
+  title={title}
+  description={summary}
+  canonical={canonical}
+  image={'/covers/' + post.id + '.png'}
+  noindex={draft}
+>
+  <article class={styles.piece}>
+    <a class={shared.more} href="/writing/">
+      ← All writing
+    </a>
+    <div class:list={[shared.meta, styles.meta]}>
+      {kind} · <time datetime={isoDate(published)}>{formatDate(published)}</time>
+      {draft ? ' · Draft' : preview ? ' · Preview' : ''}
+    </div>
+    <h1>{title}</h1>
+    {source && (
+      <a class={shared.original} href={source.url} hreflang={source.language}>
+        Read the original on {source.name}
+        {source.language === 'ru' ? ' in Russian' : ''} ↗
+      </a>
+    )}
+    <figure class={shared.print}>
+      <img src={'/covers/' + post.id + '.svg'} width="960" height="480" alt="" />
+    </figure>
+    <div class={styles.prose} id="post-body">
+      <Content />
+    </div>
+    {next && (
+      <a href={'/writing/' + next.id + '/'} class={styles.next}>
+        <span class:list={[shared.meta, styles.meta]}>Read next</span>
+        {next.data.title} →
+      </a>
+    )}
+  </article>
+</Page>
