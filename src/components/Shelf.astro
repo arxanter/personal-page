@@ -1,0 +1,82 @@
+---
+import type { Book as BookEntry } from '../lib/content'
+import Book from './Book.astro'
+
+import shared from '../styles/shared.module.css'
+import styles from './Shelf.module.css'
+interface Props {
+  books: BookEntry[]
+}
+const { books } = Astro.props
+---
+
+<section id="books">
+  <div class={shared.between}>
+    <h2>Reading log</h2>
+    <a class={shared.more} href="/reading/">
+      All books →
+    </a>
+  </div>
+  <div class={styles.shelf} role="region" aria-label="Recent books">
+    <div id="slides" class={styles.slides}>
+      {books.map((book) => (
+        <Book book={book} compact />
+      ))}
+    </div>
+    {books.length > 1 && (
+      <div class={styles.controls} id="book-controls" hidden>
+        <button aria-controls="slides" id="prev" aria-label="Previous book">
+          ←
+        </button>
+        <span id="position" class={styles.position} aria-live="polite"></span>
+        <button aria-controls="slides" id="next" aria-label="Next book">
+          →
+        </button>
+      </div>
+    )}
+  </div>
+</section>
+<script>
+  const controls = document.querySelector<HTMLElement>('#book-controls')
+  if (controls) {
+    const shelf = controls.parentElement!
+    shelf.setAttribute('aria-roledescription', 'carousel')
+    const books = shelf.querySelectorAll<HTMLElement>('#slides article')
+    let current = 0
+    function move(delta: number) {
+      current = (current + delta + books.length) % books.length
+      for (const [i, book] of books.entries()) {
+        book.inert = i !== current
+        book.style.visibility = i === current ? 'visible' : 'hidden'
+      }
+      shelf.querySelector('#position')!.textContent = current + 1 + ' / ' + books.length
+    }
+    const next = shelf.querySelector<HTMLButtonElement>('#next')!
+    shelf.querySelector<HTMLButtonElement>('#prev')!.onclick = () => move(-1)
+    next.onclick = () => move(1)
+    shelf.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+      if (event.target instanceof Element && event.target.closest('#slides article'))
+        next.focus({ preventScroll: true })
+      move(event.key === 'ArrowLeft' ? -1 : 1)
+    })
+    let start: Touch | undefined
+    shelf.addEventListener(
+      'touchstart',
+      (event) => {
+        start = event.touches[0]
+      },
+      { passive: true },
+    )
+    shelf.addEventListener('touchend', (event) => {
+      if (!start) return
+      const end = event.changedTouches[0]
+      const dx = end.clientX - start.clientX
+      if (Math.abs(dx) > Math.max(50, Math.abs(end.clientY - start.clientY) * 1.5))
+        move(dx < 0 ? 1 : -1)
+      start = undefined
+    })
+    move(0)
+    controls.hidden = false
+  }
+</script>

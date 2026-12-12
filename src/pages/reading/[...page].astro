@@ -1,0 +1,36 @@
+---
+import Book from '../../components/Book.astro'
+import Page from '../../layouts/Page.astro'
+import { getBooks } from '../../lib/content'
+
+import shared from '../../styles/shared.module.css'
+import styles from './Reading.module.css'
+export async function getStaticPaths() {
+  const books = await getBooks()
+  return books.length ? [{ params: { page: undefined }, props: { books } }] : []
+}
+interface Props {
+  books: Awaited<ReturnType<typeof getBooks>>
+}
+const { books } = Astro.props
+const years = [...new Set(books.map((book) => book.data.finished.getUTCFullYear()))]
+---
+
+<Page title="Reading log" description="Books and reflections by Anton Zhedik.">
+  <div class:list={[shared.between, shared.heading]}>
+    <h1>
+      Reading log<span>.</span>
+    </h1>
+  </div>
+
+  {years.map((year) => (
+    <Fragment>
+      <h2 class={styles.year}>{year}</h2>
+      {books
+        .filter((book) => book.data.finished.getUTCFullYear() === year)
+        .map((book) => (
+          <Book book={book} />
+        ))}
+    </Fragment>
+  ))}
+</Page>

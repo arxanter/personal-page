@@ -1,0 +1,5 @@
+.year {
+  font: 18px var(--mono);
+  margin: 40px 0 18px;
+  color: var(--accent);
+}

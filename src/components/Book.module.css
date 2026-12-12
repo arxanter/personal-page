@@ -1,0 +1,147 @@
+.book.compact {
+  grid-area: 1/1;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: 116px 1fr;
+  gap: 30px;
+  border: 0;
+}
+
+.book.compact:not(:first-child) {
+  visibility: hidden;
+}
+
+.book {
+  display: grid;
+  grid-template-columns: clamp(158px, 19vw, 210px) 1fr;
+  align-items: center;
+  gap: 7%;
+  margin: 0 auto;
+  padding: 44px 0;
+  border-top: 1px solid var(--line);
+}
+
+.book:target {
+  border-color: var(--accent);
+}
+
+.cover {
+  width: 100%;
+  height: auto;
+  box-shadow:
+    1px 2px #bbb,
+    3px 4px #dadacf,
+    3px 10px 18px #24160323;
+}
+
+.placeholder {
+  padding: 18px;
+  aspect-ratio: 0.69;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.book h3 {
+  margin: 12px 0 4px;
+  font-size: 32px;
+  overflow-wrap: anywhere;
+}
+
+.book p,
+.book aside {
+  max-width: 63ch;
+}
+
+.book aside {
+  margin: 20px 0;
+  border-left: 2px solid var(--accent);
+  padding-left: 16px;
+}
+
+.info aside p {
+  color: inherit;
+  font-size: inherit;
+}
+
+.book.compact h3 {
+  font-size: 24px;
+  margin: 4px 0 0;
+}
+
+.book.compact aside {
+  margin: 10px 0;
+}
+
+.compact .info aside p {
+  font-size: 16px;
+  margin: 0;
+}
+
+@media (width <= 620px) {
+  .book {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .cover {
+    width: 144px;
+  }
+
+  .book h3 {
+    font-size: 27px;
+  }
+
+  .book.compact {
+    grid-template-columns: 76px 1fr;
+    gap: 4px 16px;
+    align-content: start;
+  }
+
+  .compact .info {
+    display: contents;
+  }
+
+  .compact .cover {
+    width: 100%;
+    grid-row: 1/4;
+  }
+
+  .book.compact h3 {
+    margin: 0;
+    font-size: 21px;
+  }
+
+  .compact .info > div {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .compact .info .meta {
+    font-size: 10px;
+    align-self: end;
+  }
+
+  .compact .info > div:not(.meta) {
+    align-self: start;
+  }
+
+  .compact .info aside,
+  .compact .info > a {
+    grid-column: 1/-1;
+  }
+
+  .compact .info aside {
+    margin: 10px 0 4px;
+  }
+
+  .compact .info > a {
+    justify-self: start;
+    line-height: 38px;
+  }
+}
+
+.book > * {
+  min-width: 0;
+}

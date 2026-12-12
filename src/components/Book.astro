@@ -1,0 +1,55 @@
+---
+import { Image } from 'astro:assets'
+import { render } from 'astro:content'
+
+import { type Book, formatDate, isoDate } from '../lib/content'
+
+import shared from '../styles/shared.module.css'
+import styles from './Book.module.css'
+interface Props {
+  book: Book
+  compact?: boolean
+}
+const { book, compact = false } = Astro.props
+const { finished, cover, title, authors, synopsis, purchase, draft } = book.data
+// Astro rewrites the shared image manifest when a build runs alongside dev.
+// A draft cover missing from that manifest is returned as its relative path.
+const draftCover =
+  import.meta.env.DEV && draft && typeof cover === 'string'
+    ? new URL(cover, 'http://localhost/src/content/books/' + book.id + '/').pathname
+    : null
+const { Content } = await render(book)
+---
+
+<article id={compact ? undefined : book.id} class:list={[styles.book, compact && styles.compact]}>
+  {draftCover ? (
+    <img class={styles.cover} src={draftCover} alt="" />
+  ) : cover ? (
+    <Image class={styles.cover} src={cover} alt="" width={210} />
+  ) : (
+    <div class:list={[styles.cover, styles.placeholder]} aria-hidden="true">
+      {title}
+    </div>
+  )}
+  <div class:list={[shared.info, styles.info]}>
+    <div class:list={[shared.meta, styles.meta]}>
+      Finished <time datetime={isoDate(finished)}>{formatDate(finished)}</time>
+      {draft ? ' · Draft' : ''}
+    </div>
+    <h3>{title}</h3>
+    <div>{authors}</div>
+    {!compact && <p>{synopsis}</p>}
+    <aside>
+      <Content />
+    </aside>
+    {compact ? (
+      <a class={shared.more} href={'/reading/#' + book.id}>
+        View in reading log →
+      </a>
+    ) : (
+      <a class={shared.more} href={purchase}>
+        Buy the book ↗
+      </a>
+    )}
+  </div>
+</article>

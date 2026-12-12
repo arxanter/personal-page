@@ -1,14 +1,15 @@
 ---
 import Entry from '../components/Entry.astro'
 import Experience from '../components/Experience.astro'
+import Shelf from '../components/Shelf.astro'
 import Page from '../layouts/Page.astro'
-import { getPosts } from '../lib/content'
+import { getPosts, getBooks } from '../lib/content'
 
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
 
 const email = 'contact@arxanter.com'
-const posts = await getPosts()
+const [posts, books] = await Promise.all([getPosts(), getBooks()])
 ---
 
 <Page>
@@ -39,8 +40,8 @@ const posts = await getPosts()
         </p>
         <p>I live in Barcelona, play volleyball, and cycle.</p>
         <p>
-          Here you’ll find my <a href="/writing/">articles and short notes</a>, along with my
-          reading log.
+          Here you’ll find my <a href="/writing/">articles and short notes</a>, along with my{' '}
+          {books.length ? <a href="/reading/">reading log</a> : 'reading log'}.
         </p>
       </div>
       <div class={styles.actions} id="contacts">
@@ -90,6 +91,7 @@ const posts = await getPosts()
       </div>
     </section>
   )}
+  {books.length > 0 && <Shelf books={books.slice(0, 5)} />}
   <Experience />
   <section id="consulting" class={styles.consulting} aria-labelledby="consulting-title">
     <h2 id="consulting-title">Consulting</h2>

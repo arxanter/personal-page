@@ -1,4 +1,6 @@
 ---
+import { getBooks } from '../lib/content'
+
 import styles from './Page.module.css'
 import '../styles/global.css'
 interface Props {
@@ -18,8 +20,10 @@ const {
 const home = Astro.url.pathname === '/'
 const pageTitle = title ? title + ' · Anton Zhedik' : 'Anton Zhedik · Lead Engineer at Manychat'
 const absolute = (path: string) => Astro.site && new URL(path, Astro.site)
+const hasBooks = !home && (await getBooks()).length > 0
 const nav = [
   { href: '/writing/', label: 'Writing' },
+  ...(hasBooks ? [{ href: '/reading/', label: 'Reading log' }] : []),
   { href: '/#experience', label: 'Experience' },
   { href: '/#consulting', label: 'Consulting' },
 ]
