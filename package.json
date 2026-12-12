@@ -8,6 +8,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "new": "node scripts/new.mjs",
     "hooks:install": "lefthook install",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",

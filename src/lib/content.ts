@@ -1,0 +1,28 @@
+import { getCollection, type CollectionEntry } from 'astro:content'
+
+import { bookSources, writingSources } from './sources'
+
+export type Post = CollectionEntry<'writing'>
+export type Book = CollectionEntry<'books'>
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+export const formatDate = (date: Date) => dateFormat.format(date)
+export const isoDate = (date: Date) => date.toISOString().slice(0, 10)
+const visible = (entry: Book | Post) => import.meta.env.DEV || !entry.data.draft
+
+export async function getPosts() {
+  if (!writingSources.pattern.length) return []
+  const entries = await getCollection('writing', visible)
+  return entries.sort((a, b) => b.data.published.getTime() - a.data.published.getTime())
+}
+
+export async function getBooks() {
+  if (!bookSources.pattern.length) return []
+  const entries = await getCollection('books', visible)
+  return entries.sort((a, b) => b.data.finished.getTime() - a.data.finished.getTime())
+}
