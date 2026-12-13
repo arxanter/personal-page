@@ -1,14 +1,10 @@
-import { match, ballRadius } from '../lib/volleyball'
-import { brush } from './brush'
+import { brush } from '../client/brush'
+import { project } from '../scene/geometry'
+import { match, ballRadius } from './simulation'
 
 // Keep a solid rim and broad panels readable at the scale of a player's head.
 const goldPanel = new Path2D('M-.68 0 A.68 .68 0 0 1 .68 0 Q.14 -.22 -.42 .46 Z')
 const orangePanel = new Path2D('M-.32 .6 Q.1 -.06 .68 .12 A.68 .68 0 0 1 -.32 .6 Z')
-
-// The sideline recedes toward the left. Project height separately from court depth.
-function project(x: number, z: number) {
-  return [361 + 7 * z + x * (1 + 0.04 * z), 262 + 9 * z]
-}
 
 export function volleyball(ctx: CanvasRenderingContext2D, t: number, ink: string) {
   const { players, ball } = match(t)

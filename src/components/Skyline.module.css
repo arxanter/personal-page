@@ -54,6 +54,9 @@
   top: 0;
   left: 0;
   width: 20%;
+
+  /* Rotate around the cabin. The rest of the viewBox holds the contrail. */
+  transform-origin: 16.6667% 50%;
   opacity: 0;
   color: var(--trail);
   animation: flyover 80s linear infinite paused;
@@ -65,22 +68,34 @@
 
 @keyframes flyover {
   0% {
-    transform: translate(540%, 398%) rotate(11deg);
+    transform: translate(540%, 483%) rotate(18deg);
     opacity: 0;
   }
 
-  3%,
-  14.5% {
+  3.75% {
+    opacity: 0;
+  }
+
+  5.5%,
+  15% {
     opacity: 1;
   }
 
-  17% {
+  8% {
+    transform: translate(332%, 238%) rotate(14deg);
+  }
+
+  13% {
+    transform: translate(202%, 121%) rotate(10deg);
+  }
+
+  16.5% {
     opacity: 0;
   }
 
-  25%,
+  18%,
   100% {
-    transform: translate(-110%, -107%) rotate(11deg);
+    transform: translate(72%, 54%) rotate(5deg);
     opacity: 0;
   }
 }

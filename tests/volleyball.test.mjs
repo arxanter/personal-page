@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { match, matchDuration, rallies, ballRadius } from '../src/lib/volleyball.ts'
+import { match, matchDuration, rallies, ballRadius } from '../src/skyline/volleyball/simulation.ts'
 
 await test('two pairs stay on their own sides, track the ball and take different shots', () => {
   let previous = match(0)

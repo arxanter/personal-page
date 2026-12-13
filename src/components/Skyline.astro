@@ -1,5 +1,5 @@
 ---
-import { width, height, skyMargin, layers } from '../lib/skyline'
+import { width, height, skyMargin, layers } from '../skyline/scene/geometry'
 
 import styles from './Skyline.module.css'
 ---
@@ -27,22 +27,43 @@ import styles from './Skyline.module.css'
           hidden
         ></canvas>
       ))}
-      <svg class={styles.flight} id="flight" viewBox="-16 -12 96 24" aria-hidden="true">
-        <path
-          d="M14 0h18m5 0h12m5 0h7m5 0h3"
-          stroke="currentColor"
-          stroke-dasharray="2 2"
-          opacity=".56"
-        />
-        <path
-          d="M-12 0Q-11-2-7-2H-3L4-9H6L2-2H8L11-5H12L11 0L12 5H11L8 2H2L6 9H4L-3 2H-7Q-11 2-12 0Z"
-          fill="#142d4b"
-          stroke="#fcfaf5"
-          stroke-width="2.6"
-          paint-order="stroke"
-          stroke-linejoin="round"
-        />
-        <circle cx="10.8" cy="-4" r="1.1" fill="#ec572c" />
+      <svg
+        class={styles.flight}
+        id="flight"
+        viewBox="-16 -12 96 24"
+        aria-hidden="true"
+        font-family="Menlo,monospace"
+        font-size="6"
+        font-weight="bold"
+        dominant-baseline="central"
+      >
+        <text x="14 18 22 26 30 34 39 44 50 57 65" y="0" fill="currentColor" opacity=".42">
+          ----·······
+        </text>
+        <defs>
+          <g id="airframe" text-anchor="middle" stroke-linejoin="round">
+            <text x="-7" y="0" transform="scale(1.42 .78)">
+              ●
+            </text>
+            <text x="-8 -5.2 -2.4 .4 3.2 6" y="0" transform="scale(1 .45)">
+              ██████
+            </text>
+            <text x="10.1" y="-2.2" transform="skewX(-31) scale(.75 .97)">
+              █
+            </text>
+            <text x="-3.2" y="-3.25" transform="skewX(-37) scale(.84 1.07)">
+              █
+            </text>
+            <text x="-3.2" y="3.3" transform="skewX(37) scale(.84 1.27)">
+              █
+            </text>
+          </g>
+        </defs>
+        <use href="#airframe" fill="#fcfaf5" stroke="#fcfaf5" stroke-width="2.4" />
+        <use href="#airframe" fill="#142d4b" stroke="#142d4b" stroke-width=".48" />
+        <text x="-11 -7 -4 -1 2 5" font-size="3.3" y="0" fill="#fcfaf5">
+          -·····
+        </text>
       </svg>
     </div>
   </div>
@@ -103,189 +124,8 @@ import styles from './Skyline.module.css'
   </figcaption>
 </figure>
 <script>
-  import { barcelonaTime, lightAt, timeLabel } from '../lib/daylight'
-  import { width, layers } from '../lib/skyline'
-  import { panorama, type Contexts } from '../scripts/panorama'
-  import { setupViewer } from '../scripts/skyline-viewer'
+  import { mountSkyline } from '../skyline/client/controller'
 
-  const scene = document.querySelector<HTMLElement>('#scene')!
-  const play = document.querySelector<HTMLButtonElement>('#play')!
-  const live = document.querySelector<HTMLButtonElement>('#live')!
-  const slider = document.querySelector<HTMLInputElement>('#hour')!
-  const caption = document.querySelector<HTMLOutputElement>('#local-time')!
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const contexts = {} as Contexts
-  for (const { id } of layers) {
-    const context = document.querySelector<HTMLCanvasElement>('#' + id)!.getContext('2d')
-    if (context) contexts[id] = context
-  }
-  if (layers.every(({ id }) => contexts[id])) start()
-
-  function start() {
-    const view = panorama(contexts)
-    setupViewer(scene, reduced)
-    let paused = reduced.matches,
-      visible = false,
-      manual = false,
-      seconds = 0
-    let time = barcelonaTime(new Date())
-    let lastLights = 0
-    let lastSlowFrame = 0
-    let lastFrame = 0
-    let frame = 0,
-      motionTimer: number | undefined,
-      clockTimer: number | undefined
-    let needsPaint = true
-    let paintedTime = -1
-    let lastSunrise = -1
-    let scale = 0,
-      targetScale = 0
-    const active = () => visible && !document.hidden
-    const onscreen = new Set<Element>()
-
-    function localClock() {
-      window.clearTimeout(clockTimer)
-      if (!active()) return
-      const now = new Date()
-      time = barcelonaTime(now)
-      if (!manual) slider.value = String(time.minutes)
-      const dawn = (time.sunrise / 1440) * 100
-      const evening = (time.sunset / 1440) * 100
-      slider.style.setProperty(
-        '--track',
-        `linear-gradient(to right, #304667 ${dawn - 7}%, #df764a ${dawn}%, #efb460 52%, #df764a ${evening}%, #304667 ${evening + 7}%)`,
-      )
-      if (!manual) clockTimer = window.setTimeout(localClock, 60000 - (now.getTime() % 60000) + 10)
-      updateTime()
-    }
-
-    function updateTime() {
-      const label = timeLabel(slider.valueAsNumber)
-      caption.value = label
-      slider.setAttribute('aria-valuetext', label)
-      live.disabled = !manual
-      needsPaint = slider.valueAsNumber !== paintedTime || lastSunrise !== time.sunrise
-      requestDraw()
-    }
-
-    function requestDraw() {
-      if (active() && !frame) frame = requestAnimationFrame(draw)
-    }
-
-    function draw(now: number) {
-      frame = 0
-      if (!active()) return
-      window.clearTimeout(motionTimer)
-      if (!targetScale) return
-      if (scale !== targetScale) {
-        scale = targetScale
-        for (const { id, top, size } of layers) {
-          const layer = contexts[id]
-          const canvas = layer.canvas
-          const density = id === 'lights' ? Math.min(3, scale) : scale
-          const pixels = Math.round(width * density)
-          if (canvas.width !== pixels) {
-            canvas.width = pixels
-            canvas.height = Math.round(size * density)
-          }
-          const sy = canvas.height / size
-          layer.setTransform(density, 0, 0, sy, 0, -top * sy)
-        }
-        needsPaint = true
-      }
-      const refresh = needsPaint
-      if (needsPaint) {
-        lastSunrise = time.sunrise
-        paintedTime = slider.valueAsNumber
-        const light = lightAt(paintedTime, time)
-        view.paint(light)
-        scene.style.setProperty('--trail', light.night > 0.7 ? '#fcfaf5' : '#172a43')
-        scene.toggleAttribute('data-ready', true)
-        needsPaint = false
-      }
-      if (lastFrame && !paused) seconds += Math.min(now - lastFrame, 200) / 1000
-      lastFrame = now
-      if (refresh || (onscreen.has(contexts.lights.canvas) && now - lastLights >= 240)) {
-        view.illuminate(seconds, refresh)
-        lastLights = now
-      }
-      // Only the two narrow strips need the higher cadence.
-      if (refresh || (onscreen.has(contexts.movement.canvas) && now - lastSlowFrame >= 84)) {
-        view.animate(seconds)
-        lastSlowFrame = now
-      }
-      const fast = view.animateFast(
-        seconds,
-        refresh || onscreen.has(contexts.birds.canvas),
-        refresh || onscreen.has(contexts.beach.canvas),
-      )
-      if (!paused) motionTimer = window.setTimeout(requestDraw, fast ? 26 : 95)
-    }
-
-    function syncFlight() {
-      scene.toggleAttribute('data-playing', active() && !paused)
-    }
-
-    function sync() {
-      syncFlight()
-      if (!active()) {
-        lastFrame = 0
-        cancelAnimationFrame(frame)
-        frame = 0
-        window.clearTimeout(clockTimer)
-        window.clearTimeout(motionTimer)
-        return
-      }
-      localClock()
-    }
-
-    function pause(value: boolean) {
-      lastFrame = 0
-      paused = value
-      syncFlight()
-      play.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation')
-      play
-        .querySelector('path')!
-        .setAttribute('d', paused ? 'M4 2L14 8 4 14Z' : 'M4 3h3v10H4zm5 0h3v10H9z')
-      requestDraw()
-    }
-    slider.oninput = () => {
-      window.clearTimeout(clockTimer)
-      manual = true
-      updateTime()
-    }
-    live.onclick = () => {
-      manual = false
-      slider.focus({ preventScroll: true })
-      localClock()
-    }
-    play.onclick = () => pause(!paused)
-    reduced.onchange = () => pause(reduced.matches)
-    document.addEventListener('visibilitychange', sync)
-    // An enlarged city can be several screens tall. Skip offscreen strips.
-    const visibility = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (isIntersecting) onscreen.add(target)
-        else onscreen.delete(target)
-      }
-      const next = onscreen.has(scene)
-      if (visible !== next) {
-        visible = next
-        sync()
-      } else if (visible && !paused) requestDraw()
-    })
-    visibility.observe(scene)
-    for (const { id } of layers) if (id !== 'skyline') visibility.observe(contexts[id].canvas)
-    new ResizeObserver(([entry]) => {
-      const expanded = scene.closest('[data-expanded]')
-      const pixels = entry.contentRect.width * window.devicePixelRatio
-      // Quantise resolution so an ordinary resize does not continuously reprint the city.
-      const max = expanded ? (window.innerWidth < 720 ? 4 : 5) : 2
-      targetScale = Math.min(max, Math.max(1.5, Math.ceil(pixels / width)))
-      if (targetScale !== scale) requestDraw()
-    }).observe(scene)
-    pause(paused)
-    for (const element of [...Object.values(contexts).map((c) => c.canvas), play, slider, live])
-      element.hidden = false
-  }
+  const figure = document.querySelector<HTMLElement>('#panorama')
+  if (figure) mountSkyline(figure)
 </script>

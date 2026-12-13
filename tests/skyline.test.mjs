@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { barcelonaTime, lightAt } from '../src/lib/daylight.ts'
-import { architecture, disk, dx, dy } from '../src/lib/skyline.ts'
+import { architecture } from '../src/skyline/scene/architecture.ts'
+import { barcelonaTime, lightAt } from '../src/skyline/scene/daylight.ts'
+import { dx, dy } from '../src/skyline/scene/geometry.ts'
+import { disk } from '../src/skyline/scene/sky.ts'
+
+await test('window lights preserve round and square panes and leave sloping roofs dark', () => {
+  const windows = architecture().city.filter((glyph) => glyph.window)
+  const chars = new Set(windows.map((glyph) => glyph.char))
+  assert.ok(chars.has('o') && chars.has('▪'))
+  assert.ok(!chars.has('/') && !chars.has('\\'))
+})
 
 await test('the rising sun, setting sun and crescent pass behind the skyline', () => {
   const { city, skyOnly } = architecture()

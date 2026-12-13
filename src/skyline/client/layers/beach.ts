@@ -1,11 +1,53 @@
-import { smooth } from '../lib/daylight'
-import { strollingGroups, type Traffic } from '../lib/traffic'
-import { brush } from './brush'
-import { volleyball } from './volleyball'
+import type { Glyph } from '../../scene/architecture'
+import { smooth } from '../../scene/daylight'
+import { beachTop, shoreline, width, walkwayY } from '../../scene/geometry'
+import { traffic, strollingGroups } from '../../scene/traffic'
+import { volleyball } from '../../volleyball/renderer'
+import { brush, tint } from '../brush'
+import { cyclists } from './cyclists'
+
+export function beachLayer(sport: CanvasRenderingContext2D, palms: Glyph[]) {
+  const phase = traffic()
+  let beachOccupied = false
+  let ride: ReturnType<typeof cyclists>
+  let detail = 0,
+    foreground = ''
+  // The paired vertical strokes leave a narrow gap. Cover that too when
+  // masking the promenade, so a moving jersey cannot show through the trunk.
+  const trunks = new Path2D()
+  for (const g of palms) {
+    if (g.char === '|' && (g.tone === 'bark' || g.tone === 'shadow') && g.y >= beachTop - 2)
+      trunks.rect(g.x - 0.85, g.y - 2, 1.7, 4)
+  }
+
+  function prepare(next: number, night: number) {
+    foreground = tint('#13355a', '#202844', night)
+    if (next === detail) return
+    detail = next
+    ride = cyclists(sport, detail)
+  }
+
+  function draw(t: number, night: number) {
+    if (beachOccupied) sport.clearRect(0, beachTop, width, shoreline - beachTop)
+    const cycling = ride(t + phase.ride, night)
+    const late = night >= 0.76
+    const walkers = strollingGroups(t, phase).filter((group) => group.night === late)
+    // The last group clears once on departure. Keep checking for arrivals at the water cadence.
+    beachOccupied = !late || cycling || walkers.length > 0
+    if (!beachOccupied) return false
+    return beach(sport, t, night, foreground, walkers, trunks) || cycling
+  }
+
+  return { prepare, draw }
+}
 
 // Keep the walking route behind the high bar. Figures recede a little as the path bends.
 function behindBars(x: number) {
   return smooth((x - 86) / 20) * smooth((158 - x) / 26)
+}
+
+function pathY(y: number, depth: number) {
+  return y + (walkwayY - 1 - y) * depth
 }
 
 // A short ease at each end keeps most of a long walk at a steady pace.
@@ -16,12 +58,12 @@ function walk(t: number, duration: number) {
   return x - 0.5
 }
 
-export function beach(
+function beach(
   ctx: CanvasRenderingContext2D,
   t: number,
   night: number,
   ink: string,
-  phase: Traffic,
+  walkers: ReturnType<typeof strollingGroups>,
   trunks: Path2D,
 ) {
   ctx.save()
@@ -44,7 +86,7 @@ export function beach(
   ) {
     ctx.save()
     const scale = 1 - 0.19 * depth
-    ctx.translate(x, y + (241 - y) * depth)
+    ctx.translate(x, pathY(y, depth))
     ctx.scale(direction * scale, scale)
     // Anchor the stride to distance so feet come to rest when the walker stops.
     const step = distance * 0.7
@@ -120,7 +162,7 @@ export function beach(
     ctx.globalAlpha = smooth(time / 2) * smooth((40 - time) / 2)
     if (time < 5) {
       const progress = walk(time, 5) / 4
-      person(94 + 26 * progress, 246 + 14 * progress, 1, 26 * progress, orange)
+      person(94 + 26 * progress, walkwayY + (260 - walkwayY) * progress, 1, 26 * progress, orange)
     } else if (time < 19) {
       const grip = smooth(time - 5) * smooth(19 - time)
       const rep = Math.min(12, Math.max(0, time - 6))
@@ -178,27 +220,25 @@ export function beach(
       dot(shoulder + 0.9, hip - 6.5, 1.6, ink)
     } else {
       const progress = walk(time - 35, 5) / 4
-      person(140 + 30 * progress, 260 - 14 * progress, 1, 30 * progress, orange)
+      person(140 + 30 * progress, 260 - (260 - walkwayY) * progress, 1, 30 * progress, orange)
     }
   }
 
   // Twilight changes who is on the beach, never the opacity of a person.
-  const nightWalks = night >= 0.76
-  for (const group of strollingGroups(t, phase)) {
-    if (group.night !== nightWalks) continue
+  for (const group of walkers) {
     const { dir, time, pair } = group
     const path = group.night ? walk(time, 64) : walk(time, 35) + walk(time - 43, 45)
     const distance = path * (group.night ? 8.5 : 6.84)
     const x = dir > 0 ? distance - 24 : 504 - distance
-    const y = dir > 0 ? 244.4 + Math.sin(path * 0.14) : 241.5 + Math.sin(path * 0.19)
+    const y = walkwayY + dir * 1.2 + 0.75 * Math.sin(path * (dir > 0 ? 0.14 : 0.19))
+    const depth = behindBars(x)
     const pace = group.night ? 1 : 1 - smooth(time - 34) + smooth(time - 43)
-    person(x, y, dir, distance, dir > 0 ? ink : '#196176', 0, 0, pace, behindBars(x))
+    person(x, y, dir, distance, dir > 0 ? ink : '#196176', 0, 0, pace, depth)
     if (pair) {
       const other = x - dir * (9 - 1.4 * Math.cos(path * 0.23))
       person(other, y + 1, dir, distance - 1, orange, 0, 0, pace, behindBars(other))
     }
-    if (group.dog)
-      dog(x, y + (241 - y) * behindBars(x), dir, 1 - pace, dir > 0 ? '#84441e' : '#374f6a')
+    if (group.dog) dog(x, pathY(y, depth), dir, 1 - pace, dir > 0 ? '#84441e' : '#374f6a')
   }
 
   // Two independent visits. One sunbather stretches out, the other stays seated.
@@ -221,8 +261,8 @@ export function beach(
       const x = start + dir * distance
       // The visitor from the right turns onto the sand after passing the palm.
       const turn = dir === 1 ? 6 : 4
-      const y =
-        245 + 19 * smooth((fromSeat + turn) / turn) - 19 * smooth((fromSeat - rest - 1.5) / 8)
+      const onSand = smooth((fromSeat + turn) / turn) - smooth((fromSeat - rest - 1.5) / 8)
+      const y = walkwayY + (264 - walkwayY) * onSand
       if (sunbathe && sit > 0) {
         ctx.fillStyle = '#d75d36'
         ctx.fillRect(spot - 10, 264, 20 * sit, 1.4)

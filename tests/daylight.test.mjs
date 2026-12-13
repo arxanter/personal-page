@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { barcelonaTime, lightAt, timeLabel } from '../src/lib/daylight.ts'
+import { barcelonaTime, lightAt, timeLabel } from '../src/skyline/scene/daylight.ts'
 
 const clock = (utc) => barcelonaTime(new Date(utc))
 

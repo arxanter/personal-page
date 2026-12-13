@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { ridingGroups, strollingGroups } from '../src/lib/traffic.ts'
+import { ridingGroups, strollingGroups } from '../src/skyline/scene/traffic.ts'
 
 await test('bike groups range from one to four, with occasional oncoming groups', () => {
   const trips = Array.from({ length: 8 }, (_, i) => ridingGroups(i * 29 + 10))

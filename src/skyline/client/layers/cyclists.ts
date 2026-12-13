@@ -1,10 +1,35 @@
-import { width } from '../lib/skyline'
-import { ridingGroups } from '../lib/traffic'
-import { brush } from './brush'
+import { cycleDivider, laneWidth, width } from '../../scene/geometry'
+import { ridingGroups } from '../../scene/traffic'
+import { brush, typeBrush } from '../brush'
 
 const shirts = ['#bb3e16', '#276688', '#c79125', '#308072']
 const poses = 12
 const positions = [0, 24, 57, 79]
+const ink = '#10283f'
+const scale = 0.86
+const wheelRadius = 3.5
+const hubY = -3
+
+// Fit the printed parts to the wheel hubs and the rider's contact points.
+function bicycle(detail: number) {
+  const bike = document.createElement('canvas')
+  bike.width = 20 * detail
+  bike.height = 18 * detail
+  const c = bike.getContext('2d')!
+  c.scale(detail, detail)
+  c.translate(10, 15)
+  const part = typeBrush(c, ink)
+  for (const x of [-5, 5]) part('○', x, hubY, 2 * wheelRadius, 2 * wheelRadius)
+  const frame = '#325572'
+  part('/', -3.5, -5, 3.8, 4.8, frame)
+  part('━', -3, -3, 4.5, 1, frame)
+  part('\\', -1.5, -5, 1.8, 4.8, frame)
+  part('/', 1, -5, 4.8, 4.8, frame)
+  part('━', 0.5, -7, 5.6, 1, frame)
+  part('\\', 4, -5.5, 3, 5.6)
+  part('━', 4, -8, 2.8, 1)
+  return bike
+}
 
 // One small sheet for every jersey and pedal position. Headlights share a single glow.
 export function cyclists(ctx: CanvasRenderingContext2D, detail: number) {
@@ -17,21 +42,13 @@ export function cyclists(ctx: CanvasRenderingContext2D, detail: number) {
   const { line, dot } = brush(c)
   c.scale(detail, detail)
   c.lineCap = c.lineJoin = 'round'
-  const ink = '#10283f'
+  const bike = bicycle(detail)
   for (let row = 0; row < shirts.length; row++) {
     for (let i = 0; i < poses; i++) {
       c.save()
       c.translate(i * 20 + 10, row * 18 + 15)
       const pedal = (i * Math.PI * 2) / poses
-      for (const wheel of [-5, 5]) {
-        c.beginPath()
-        c.arc(wheel, -3, 3, 0, Math.PI * 2)
-        c.lineWidth = 1.1
-        c.strokeStyle = ink
-        c.stroke()
-      }
-      line('#325572', 1, -5, -3, -1, -3, 3, -7, -2, -7, -5, -3)
-      line(ink, 1, 5, -3, 3, -8, 5, -8)
+      c.drawImage(bike, -10, -15, 20, 18)
       for (const side of [-1, 1]) {
         const sin = side * Math.sin(pedal),
           cos = side * Math.cos(pedal)
@@ -61,6 +78,9 @@ export function cyclists(ctx: CanvasRenderingContext2D, detail: number) {
   return (t: number, night: number) => {
     let visible = false
     for (const { count, left, travel, shirt } of ridingGroups(t)) {
+      // Align the bottom of both tyres with the middle of this direction's lane.
+      const laneCentre = cycleDivider + (left ? -laneWidth : laneWidth) / 2
+      const y = laneCentre - (hubY + wheelRadius) * scale
       ctx.save()
       if (left) {
         ctx.translate(width, 0)
@@ -72,9 +92,6 @@ export function cyclists(ctx: CanvasRenderingContext2D, detail: number) {
         visible = true
         const pose = Math.floor(travel * 0.39 + j * 3) % poses
         const row = (shirt + j) % shirts.length
-        // Cycle lane edges are 222 and 234. Position the wheels on either side of the centre line.
-        const y = left ? 228 : 231.5
-        const scale = 0.86
         ctx.drawImage(
           sheet,
           pose * cellWidth,

@@ -1,21 +1,8 @@
-import {
-  architecture,
-  equipment,
-  palmRim,
-  promenade,
-  bikeMarks,
-  bikeSymbol,
-  washes,
-  dx,
-  dy,
-  dayInk,
-  disk,
-  waves,
-  width,
-  skyMargin,
-  height,
-  type Letter,
-} from '../lib/skyline'
+import { architecture } from '../skyline/scene/architecture'
+import { court, netTransform, dx, dy, width, height, skyMargin } from '../skyline/scene/geometry'
+import { palmRim, washes, dayInk, type Letter } from '../skyline/scene/palette'
+import { promenade, pavingDetails, gym, volleyballNet } from '../skyline/scene/promenade'
+import { disk, waves } from '../skyline/scene/sky'
 
 export function GET() {
   // Group glyphs on each baseline so the no-script illustration needs few SVG nodes.
@@ -38,9 +25,10 @@ export function GET() {
   }
   const { city, palms, skyOnly } = architecture()
   // Keep the static sun in the open sky so the building tint can sit behind the type.
-  disk(skyOnly(letter), 269, 43, 42, dayInk.terra)
+  const sunX = 206
+  disk(skyOnly(letter), sunX, 43, 42, dayInk.terra)
   for (const glyph of city) letter(glyph.char, glyph.x, glyph.y, dayInk[glyph.tone])
-  waves(letter, dayInk.ink, dayInk.terra, 269)
+  waves(letter, dayInk.ink, dayInk.terra, sunX)
   let svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -' +
     skyMargin +
@@ -58,15 +46,17 @@ export function GET() {
     svg += `<path fill="${color}" d="${cells}"/>`
   }
   svg += '</g>'
-  for (const { day, size, d, dash } of promenade)
-    svg += `<path fill="none" stroke="${day}" stroke-width="${size}" stroke-dasharray="${dash?.join(' ') ?? 'none'}" d="${d}"/>`
-  for (const x of bikeMarks)
-    svg += `<g transform="translate(${x} 228)"><path d="M-7 0H7" stroke="${promenade[0].day}" stroke-width="8"/><path fill="none" stroke="#365767" stroke-width=".92" d="${bikeSymbol}"/></g>`
+  for (const { day, size, d } of promenade)
+    svg += `<path fill="none" stroke="${day}" stroke-width="${size}" d="${d}"/>`
+  pavingDetails(letter, (x, y, skew, color) => {
+    svg += `<text fill="${color}" text-anchor="middle" transform="matrix(1 0 ${skew.toFixed(3)} 1 ${x.toFixed(1)} ${y})">│</text>`
+  })
+  gym(letter)
   svg += printRows()
   for (const g of palms) letter(g.char, g.x, g.y, dayInk[g.tone])
   svg += `<defs><g id="palms">${printRows()}</g></defs><use href="#palms" stroke="${palmRim.day}" stroke-width="${palmRim.width}" stroke-linejoin="round"/><use href="#palms"/>`
-  for (const { stroke, size, d } of equipment) {
-    svg += `<path fill="none" stroke="${stroke}" stroke-width="${size}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`
-  }
+  svg += `<path fill="none" stroke="${court.stroke}" stroke-width="${court.size}" stroke-linejoin="round" d="${court.d}"/>`
+  volleyballNet(letter)
+  svg += `<g transform="matrix(${netTransform.join(' ')})">${printRows()}</g>`
   return new Response(svg + '</svg>', { headers: { 'Content-Type': 'image/svg+xml' } })
 }

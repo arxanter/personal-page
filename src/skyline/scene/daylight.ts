@@ -68,14 +68,14 @@ export function lightAt(minutes: number, { sunrise, sunset }: { sunrise: number;
   const night = 1 - smooth((distance + 50) / 85)
   const dusk = 1 - smooth((Math.abs(distance) - 10) / 92)
   const day = Math.min(1, Math.max(0, (minutes - sunrise) / lightMinutes))
-  // Keep the crescent in the gap between the basilica and Torre Glòries.
   const afterSunset = minutes - (day < 0.5 ? sunset - 1440 : sunset)
   const lunar = Math.max(0, Math.min(1, afterSunset / (1440 - lightMinutes)))
   // Rise quickly past the hills, then flatten the arc under the top of the sky.
   const fromNoon = 2 * day - 1
-  const sunX = 84 + 310 * day
+  const sunX = 86 + 284 * day
   const sunY = 41 + 45 * fromNoon ** 2 + 60 * fromNoon ** 4
-  const moonX = 295 - 48 * lunar
+  // Cross the aerial at the highest point of the lunar arc.
+  const moonX = 188 - 80 * lunar
   const moonY = 37 + 82 * (2 * lunar - 1) ** 2
   return { night, dusk, sunX, sunY, moonX, moonY }
 }

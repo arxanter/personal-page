@@ -1,54 +1,6 @@
-// Fixed-width type grid. Each new layer replaces the glyph behind it.
-export const width = 480,
-  skyMargin = 16,
-  height = 342 + skyMargin
-const cols = 144
-export const dx = width / cols,
-  dy = 4.6
-export const shoreline = 283
-export const beachTop = 215
-export const birdTop = 44
-export const birdHeight = 54
-// Include moving lanterns above the surf and the glow at the edges of the windows.
-export const waterTop = shoreline - 18
-export const lightTop = 80
-export const layers = [
-  { id: 'skyline', top: -skyMargin, size: height },
-  { id: 'lights', top: lightTop, size: beachTop - lightTop },
-  { id: 'movement', top: waterTop, size: height - skyMargin - waterTop },
-  { id: 'birds', top: birdTop, size: birdHeight },
-  { id: 'beach', top: beachTop, size: shoreline - beachTop },
-] as const
-export function hash(n: number) {
-  const f = Math.sin(n * 78.233 + 4.4) * 43758.5453
-  return f - Math.floor(f)
-}
-export type Tone =
-  | 'haze'
-  | 'foothills'
-  | 'ridge'
-  | 'far'
-  | 'block'
-  | 'terrace'
-  | 'sandstone'
-  | 'stone'
-  | 'shadow'
-  | 'ink'
-  | 'glint'
-  | 'glass'
-  | 'terra'
-  | 'palm'
-  | 'bark'
-  | 'sand'
-  | 'foam'
-export const washes = {
-  stoneLight: '#f1d9b8',
-  stoneShade: '#ce9970',
-  glassLight: '#c5dfe6',
-  glassShade: '#86afc5',
-}
-export const palmRim = { day: '#ebeae2', night: '#213851', width: 1.45 }
-type Wash = keyof typeof washes
+import { cols, dx, dy, hash, landmarks } from './geometry.ts'
+import type { Tone, Wash, Letter } from './palette.ts'
+
 export interface Glyph {
   wash?: Wash
   distant?: boolean
@@ -60,6 +12,7 @@ export interface Glyph {
 }
 
 export function architecture() {
+  const { sail, collserola, sagrada: center, glories } = landmarks
   const cells = new Map<number, Glyph>()
   let wash: Wash | undefined
   let distant = true
@@ -83,8 +36,8 @@ export function architecture() {
   }
   // Collserola. The foothills have a denser texture down to the rooftops.
   const crest = [
-    34, 32, 28, 29, 26, 29, 27, 24, 27, 28, 32, 31, 33, 34, 32, 30, 32, 31, 30, 31, 27, 29, 29, 34,
-    33, 32, 33, 30, 28, 29, 32, 31, 34, 36, 34, 32, 33,
+    33, 32, 34, 36, 34, 33, 31, 32, 28, 27, 24, 27, 26, 28, 27, 30, 29, 31, 30, 31, 32, 30, 32, 34,
+    33, 32, 30, 29, 32, 34, 33, 30, 31, 29, 28, 32, 34,
   ]
   for (let x = 0; x < cols; x++) {
     const position = (x / cols) * (crest.length - 1)
@@ -99,14 +52,14 @@ export function architecture() {
     }
   }
   // Torre de Collserola. A slim aerial above the stepped observation decks.
-  put(21, 17, '+', 'terra')
-  for (let y = 18; y < 22; y++) put(21, y, y === 20 ? '+' : '|', 'block')
-  stamp(20, 22, '_|_', 'block')
-  stamp(19, 23, '[===]', 'terrace')
-  stamp(19, 24, '|I:I|', 'block')
-  stamp(20, 25, '[=]', 'terrace')
+  put(collserola, 17, '+', 'terra')
+  for (let y = 18; y < 22; y++) put(collserola, y, y === 20 ? '+' : '|', 'block')
+  stamp(collserola - 1, 22, '_|_', 'block')
+  stamp(collserola - 2, 23, '[===]', 'terrace')
+  stamp(collserola - 2, 24, '|I:I|', 'block')
+  stamp(collserola - 1, 25, '[=]', 'terrace')
   // The rooftops occlude the bottom of the shaft.
-  for (let y = 26; y < 42; y++) put(21, y, '|', 'terrace')
+  for (let y = 26; y < 42; y++) put(collserola, y, '|', 'terrace')
 
   distant = false
   function district(
@@ -138,10 +91,10 @@ export function architecture() {
       x += size
     }
   }
-  district(0, 144, 47, 6, 5, true)
+  district(0, cols, 47, 6, 5, true)
+  district(0, cols, 48, 3, 7, false)
 
   // Sagrada Família. Six tapering bell towers, central lantern and a stepped façade.
-  const center = 54
   function spire(x: number, top: number, main: boolean, back: boolean) {
     wash = undefined
     const dark = back ? 'stone' : 'ink'
@@ -166,7 +119,7 @@ export function architecture() {
         const pane = j % 2 === 0 && v > 0.25 && y % 3 !== 0
         const ch = edge ? (j < 0 ? '/' : '\\') : pane ? 'o' : y % 4 === 0 ? '=' : '#'
         wash = j > 0 ? 'stoneShade' : 'stoneLight'
-        put(x + j, y, ch, pane ? lit : j < 0 && !edge ? 'shadow' : dark, pane && !back)
+        put(x + j, y, ch, pane ? lit : j < 0 && !edge ? 'shadow' : dark, pane && !back && !edge)
       }
     }
   }
@@ -191,22 +144,24 @@ export function architecture() {
     }
   }
   wash = 'stoneLight'
-  stamp(53, 34, '/O\\', 'terra')
-  stamp(52, 35, '(o#o)', 'stone')
-  stamp(53, 36, '\\O/', 'terra')
-  for (const x of [44, 51, 58]) {
+  stamp(center - 1, 34, '/O\\', 'terra')
+  stamp(center - 2, 35, '(o#o)', 'stone')
+  stamp(center - 1, 36, '\\O/', 'terra')
+  for (const x of [center - 10, center - 3, center + 4]) {
     stamp(x + 1, 40, '/M\\', 'stone')
     stamp(x, 41, '/###\\')
     for (let y = 42; y <= 46; y++) stamp(x, y, 'H|||H')
     stamp(x, 42, 'H/M\\H', 'sandstone')
   }
 
-  // Torre Glòries. Rounded crown, asymmetric strips of glazing and a shaded side.
-  for (let y = 16; y <= 46; y++) {
-    const v = (y - 16) / 30
-    const radius = 8.15 * Math.sqrt(1 - (1 - v) ** 4)
+  // Keep Torre Glòries below the inner spires of the Sagrada Família.
+  // Sample just inside the dome so the top of Torre Glòries is round.
+  const towerTop = 18
+  for (let y = towerTop; y <= 46; y++) {
+    const v = (y - towerTop + 0.25) / (46 - towerTop + 0.25)
+    const radius = 6.2 * Math.sqrt(1 - (1 - v) ** 4)
     for (let j = -Math.round(radius); j <= Math.round(radius); j++) {
-      const u = j / (radius || 1)
+      const u = j / radius
       const edge = Math.abs(u) > 0.86
       const pane = !edge && hash(y * 37 + j) > 0.72
       const tone = edge
@@ -220,31 +175,76 @@ export function architecture() {
               : 'glass'
       const ch = edge ? '#' : pane ? '▪' : y % 3 === 0 ? '=' : j % 2 ? ':' : 'H'
       wash = u > 0.3 ? 'glassShade' : 'glassLight'
-      put(102 + j, y, ch, pane && y > 25 && y < 42 && hash(y + j) > 0.37 ? 'terra' : tone, pane)
+      put(glories + j, y, ch, pane && y > 25 && y < 42 && hash(y + j) > 0.37 ? 'terra' : tone, pane)
     }
   }
 
-  // Sail-shaped hotel and low blocks along the waterfront.
-  for (let y = 29; y <= 47; y++) {
-    const left = 132 - Math.floor(15 * Math.sqrt((y - 29) / 18))
-    const right = 134 + Math.floor((y - 29) * 0.21)
+  // W Barcelona. The curved edge faces the basilica.
+  const sailTop = 25
+  const sailBase = 45
+  const left = sail - 10
+  for (let y = sailTop; y < sailBase; y++) {
+    const v = (y - sailTop) / (sailBase - sailTop)
+    const right = sail - 8 + Math.round(18 * Math.sqrt(v * (2 - v)))
     for (let x = left; x <= right; x++) {
-      wash = x >= right - 2 ? 'glassShade' : 'glassLight'
+      wash = x <= left + 2 ? 'glassShade' : 'glassLight'
       put(
         x,
         y,
-        x === left ? '/' : x === right ? '|' : y % 2 ? '=' : '+',
-        x === left || x >= right - 2 ? 'ink' : 'glass',
-        x < right - 2 && y % 3 === 0 && x % 3 === 0,
+        x === right ? '\\' : x === left ? '|' : y % 2 ? '=' : '+',
+        x === right || x <= left + 2 ? 'ink' : 'glass',
+        x > left + 2 && x < right && y % 3 === 0 && x % 3 === 0,
       )
     }
   }
+  // The hotel terrace opens directly onto the promenade.
+  const terraceEnd = sail + 14
+  wash = 'glassLight'
+  for (let x = 0; x < terraceEnd; x++) {
+    put(x, sailBase, '=', 'terrace')
+    put(x, sailBase + 1, x % 3 === 0 ? '|' : '·', 'glass')
+    put(x, sailBase + 2, '─', 'block')
+  }
   wash = undefined
-  district(0, 35, 48, 3, 7, false)
-  district(73, 95, 48, 5, 6, false)
-  district(111, 118, 48, 3, 6, false)
-  district(137, 144, 48, 3, 5, false)
-  district(0, 144, 47, 1, 2, false)
+  // The waterfront steps down in front of the basilica. Each pair gives a
+  // building's right edge (exclusive) and the number of rows below its roof.
+  const waterfront = [
+    [37, 6],
+    [44, 4],
+    [50, 5],
+    [58, 4],
+    [65, 5],
+    [76, 4],
+    [85, 3],
+    [91, 4],
+    [99, 5],
+    [108, 4],
+    [114, 5],
+    [121, 6],
+    [129, 5],
+    [137, 4],
+    [144, 5],
+  ]
+  let start = terraceEnd
+  for (const [end, rows] of waterfront) {
+    const roof = 47 - rows
+    const pale = rows % 2 === 1
+    for (let x = start; x < end; x++) {
+      const edge = x === end - 1
+      const opening = (x - start) % 2 === 1
+      put(x, roof, '=', rows > 3 ? 'terrace' : 'block')
+      for (let y = roof + 1; y <= 47; y++) {
+        if (edge) put(x, y, '|', 'terrace')
+        else if (opening && y % 2 === 0) put(x, y, '▪', 'terrace', true)
+        else {
+          const wall = pale ? 'I' : '·'
+          put(x, y, opening ? (y === 47 ? 'I' : ':') : wall, pale ? 'far' : 'block')
+        }
+      }
+    }
+    if (rows >= 4) put(start + 1, roof - 1, 'i', 'stone')
+    start = end
+  }
   for (let x = 0; x < cols; x++) {
     put(x, 48, '=', 'ink')
     for (let y = 54; y <= 61; y++) {
@@ -335,119 +335,4 @@ export function architecture() {
   return { city: Array.from(cells.values()), palms, skyOnly }
 }
 
-// Day and night inks for paths shared with the static SVG.
-export const promenade = [
-  { d: 'M0 228H480', size: 12, day: '#b5ced0', night: '#456783' },
-  { d: 'M0 240H480', size: 12, day: '#eee4d3', night: '#a8b8c5' },
-  { d: 'M0 234H480M0 246H480', size: 0.95, day: '#b69f83', night: '#758da3' },
-  {
-    d: 'M0 240H480' + Array.from({ length: 24 }, (_, i) => 'M' + 20 * i + ' 234v6m10 0v6').join(''),
-    size: 0.48,
-    day: '#c8b698',
-    night: '#8b9fad',
-  },
-  { d: 'M0 233H480', size: 0.8, day: '#fcfaf5', night: '#cbdee0' },
-  { d: 'M0 227.8H480', size: 0.9, day: '#fdfbf4', night: '#92b6c4', dash: [7, 7] },
-]
-export const bikeMarks = [153, 315]
-export const bikeSymbol =
-  'M-5 1a2 2 0 1 0 4 0a2 2 0 1 0-4 0M1 1a2 2 0 1 0 4 0a2 2 0 1 0-4 0M-3 1H0L1.8-2H-1.6L-3 1M-2.2-3L0 1M3 1L1.5-3H3'
-
-// Small fixed props shared by the SVG fallback and the static canvas layer.
-export const equipment = [
-  // Staggered bars and a stationary bike with its flywheel below the handlebars.
-  { stroke: '#47617b', size: 1.55, d: 'M106 260V249H114V244H126V260M114 249V260' },
-  { stroke: '#c94a25', size: 1.7, d: 'M115 244H125M107 249H113' },
-  {
-    stroke: '#47617b',
-    size: 1.3,
-    d: 'M137 260H151M140 260L143 256L140 252M138 252H142M143 256L148 254L150 250H147M149 260L148 254M148 255a2 2 0 1 0 .01 0',
-  },
-  // Court lines, receding net and the contrasting top tape.
-  { stroke: '#cb915c', size: 0.95, d: 'M298 253H410L429 271H307Z' },
-  {
-    stroke: '#53748b',
-    size: 0.76,
-    d: 'M354 239L368 257M354 242L368 260M357 240V246M360 244V250M363 248V254M366 252V258',
-  },
-  { stroke: '#244968', size: 1.5, d: 'M354 253V234M368 271V252' },
-  { stroke: '#cf4a20', size: 1.55, d: 'M354 236L368 254' },
-]
-
-export const dayInk: Record<Tone, string> = {
-  haze: '#c1ced1',
-  foothills: '#9db1c1',
-  ridge: '#9db1c1',
-  far: '#a8b7c1',
-  block: '#718ba0',
-  terrace: '#4b6884',
-  sandstone: '#b56537',
-  stone: '#436586',
-  shadow: '#29486b',
-  ink: '#102e52',
-  glass: '#346c86',
-  glint: '#9db1c1',
-  terra: '#d74b20',
-  palm: '#567d7f',
-  bark: '#46647a',
-  sand: '#cb9863',
-  foam: '#9d8365',
-}
-export const nightInk: Record<Tone, string> = {
-  haze: '#485f82',
-  foothills: '#5d7697',
-  ridge: '#334561',
-  far: '#667999',
-  block: '#6483a9',
-  terrace: '#9ab4d4',
-  sandstone: '#d1b893',
-  stone: '#7193ba',
-  shadow: '#4f719b',
-  ink: '#b0c9de',
-  glass: '#61b1c2',
-  glint: '#42739a',
-  terra: '#ff9671',
-  palm: '#779ba5',
-  bark: '#8faac0',
-  sand: '#d99363',
-  foam: '#677996',
-}
-export type Letter = (ch: string, x: number, y: number, color: string, opacity?: number) => void
-
-// Negative space on the upper right turns the same disk into a crescent.
-export function disk(letter: Letter, x: number, y: number, r: number, color: string, moon = false) {
-  for (let dy = -r; dy <= r; dy += 4.5) {
-    for (let dx = -r; dx <= r; dx += 3.25) {
-      if (dx * dx + dy * dy > r * r) continue
-      if (moon && (dx - r * 0.39) ** 2 + (dy + r * 0.26) ** 2 < (r * 0.92) ** 2) continue
-      letter(dy < r * 0.08 ? '@' : dy < r * 0.44 ? '=' : '+', x + dx, y + dy, color)
-    }
-  }
-}
-
-export const waveRows = 14
-export const waveStep = 3.9
-export function waves(
-  letter: Letter,
-  ink: string,
-  accent: string,
-  reflection: number,
-  strength = 1,
-) {
-  for (let k = 0; k < waveRows; k++) {
-    const edge = k ** 1.5 * 1.52 + 12 * hash(k)
-    for (let n = 0; n < 144; n++) {
-      const x = n * dx + dx * 0.5
-      if (x < edge || x > width - edge) continue
-      const value = Math.sin(x * 0.115 + k * 12) + 0.55 * Math.cos(x * 0.047 + k * 0.61)
-      if (value < -0.65 + k * 0.078) continue
-      const bright = Math.abs(x - reflection) < 9 + hash(k) * 25
-      const tower = Math.abs(x - 183) < 35 || Math.abs(x - 340) < 23 || Math.abs(x - 422) < 19
-      const ch = value > 0.7 ? '=' : value > 0.16 ? '~' : '-'
-      const fade = 1 - k * 0.047
-      letter(ch, x, shoreline + 3 + k * waveStep, ink, (tower ? 0.76 : 0.53) * fade)
-      if (bright && strength > 0)
-        letter(ch, x, shoreline + 3 + k * waveStep, accent, strength * fade)
-    }
-  }
-}
+export type Architecture = ReturnType<typeof architecture>

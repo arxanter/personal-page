@@ -201,6 +201,10 @@ test('a cyclist and walker pass behind the same palm', async ({ page }) => {
 test('daytime workout moves from the bar to the bike while the court is active', async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    // The promenade is empty after 20 seconds and the next ride starts around 23.5.
+    Math.random = () => 0.51
+  })
   await page.clock.install({ time: new Date('2026-12-12T12:15:00Z') })
   await page.clock.pauseAt(new Date('2026-12-12T12:15:02Z'))
   await page.goto('/')
@@ -240,6 +244,83 @@ test('daytime workout moves from the bar to the bike while the court is active',
   await page.getByRole('slider').fill('0')
   await page.clock.runFor(250)
   expect(await activity()).toEqual({ bar: false, bike: false, left: false, right: false })
+  const empty = () =>
+    overlay.evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!
+      return !ctx.getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
+    })
+  expect(await empty()).toBe(true)
+  await overlay.evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!
+    const clear = ctx.clearRect.bind(ctx)
+    ctx.clearRect = (...args) => {
+      canvas.dataset.cleared = 'true'
+      clear(...args)
+    }
+  })
+  await page.clock.runFor(1500)
+  expect(await overlay.getAttribute('data-cleared')).toBeNull()
+  await page.clock.runFor(3000)
+  expect(await empty()).toBe(false)
+})
+
+test('moving the reflection leaves the same water as a full repaint', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-12T11:00:00Z'))
+  await page.goto('/')
+  const slider = page.getByRole('slider')
+  await slider.hover()
+  await page.mouse.down()
+  const water = () =>
+    page.locator('#movement').evaluate(async (canvas: HTMLCanvasElement) => {
+      await new Promise(requestAnimationFrame)
+      return canvas.toDataURL()
+    })
+  const initial = await water()
+  const box = (await slider.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, { steps: 4 })
+  const preview = await water()
+  await page.mouse.up()
+  expect(preview !== initial).toBe(true)
+  expect((await water()) === preview).toBe(true)
+})
+
+test.describe('high density time preview', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })
+
+  test('dragging temporarily caps resolution and releases the city cache', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#expand').click()
+    const canvas = page.locator('#skyline')
+    const size = () => canvas.evaluate((c: HTMLCanvasElement) => c.width)
+    await expect.poll(size).toBe(1920)
+    const cache = await canvas.evaluateHandle((c: HTMLCanvasElement) => {
+      const ctx = c.getContext('2d')!
+      const copies = new Set<HTMLCanvasElement>()
+      ctx.drawImage = new Proxy(ctx.drawImage.bind(ctx), {
+        apply(draw, target, args) {
+          if (args[0] instanceof HTMLCanvasElement) copies.add(args[0])
+          return Reflect.apply(draw, target, args)
+        },
+      })
+      return copies
+    })
+    const slider = page.getByRole('slider')
+    await slider.fill('720')
+    await slider.hover()
+    const box = (await slider.boundingBox())!
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.56, box.y + box.height / 2, { steps: 4 })
+    await expect.poll(size).toBe(1440)
+    const cacheSizes = () => cache.evaluate((copies) => [...copies].map((c) => c.width))
+    await expect.poll(cacheSizes).toEqual([1440])
+    await page.mouse.up()
+    await expect.poll(size).toBe(1920)
+    expect(await cacheSizes()).toEqual([0])
+    await slider.press('ArrowRight')
+    await expect.poll(size).toBe(1920)
+    expect(await cacheSizes()).toEqual([0])
+    await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible()
+  })
 })
 
 test('inline expansion keeps the clock, playback and normal page navigation', async ({ page }) => {
