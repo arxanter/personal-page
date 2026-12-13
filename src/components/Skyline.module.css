@@ -66,36 +66,30 @@
   animation-play-state: running;
 }
 
+/* Climb from the left, then level out above the basilica before the dome curves down. */
 @keyframes flyover {
-  0% {
-    transform: translate(540%, 483%) rotate(18deg);
-    opacity: 0;
-  }
-
-  3.75% {
+  0%,
+  4% {
+    transform: translate(65%, 325%) rotate(-22deg) scaleX(-1);
     opacity: 0;
   }
 
   5.5%,
-  15% {
+  13.5% {
     opacity: 1;
   }
 
   8% {
-    transform: translate(332%, 238%) rotate(14deg);
+    transform: translate(157%, 179%) rotate(-18deg) scaleX(-1);
   }
 
-  13% {
-    transform: translate(202%, 121%) rotate(10deg);
+  12% {
+    transform: translate(250%, 75%) rotate(-10deg) scaleX(-1);
   }
 
-  16.5% {
-    opacity: 0;
-  }
-
-  18%,
+  15%,
   100% {
-    transform: translate(72%, 54%) rotate(5deg);
+    transform: translate(317%, 58%) rotate(-2deg) scaleX(-1);
     opacity: 0;
   }
 }

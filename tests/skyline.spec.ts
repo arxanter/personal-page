@@ -1,6 +1,53 @@
 import { test, expect } from '@playwright/test'
 
+import { architecture } from '../src/skyline/scene/architecture'
+import { cols, dx, dy, landmarks, skyMargin, width } from '../src/skyline/scene/geometry'
+
 test.use({ timezoneId: 'America/New_York' })
+
+test('the plane climbs from the left and clears the skyline with its trail', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#scene[data-ready]').waitFor()
+  const roof = Array<number>(cols).fill(Infinity)
+  for (const { x, y } of architecture().city) {
+    const column = Math.floor(x / dx)
+    roof[column] = Math.min(roof[column], y - dy / 2)
+  }
+
+  const result = await page.locator('#flight').evaluate(
+    (plane: SVGSVGElement, grid) => {
+      const scene = plane.parentElement!.getBoundingClientRect()
+      const scale = scene.width / grid.width
+      const animation = plane.getAnimations()[0]
+      const duration = Number(animation.effect!.getTiming().duration)
+      let first = Infinity,
+        last = -Infinity,
+        clearance = Infinity
+      for (let ms = 0; ms < duration; ms += 80) {
+        animation.currentTime = ms
+        if (Number(getComputedStyle(plane).opacity) === 0) continue
+        const matrix = plane.getScreenCTM()!
+        const cabin = (matrix.e - scene.left) / scale
+        if (cabin <= last || matrix.a >= 0)
+          throw new Error('Plane must fly nose first to the right')
+        first = Math.min(first, cabin)
+        last = cabin
+        // Sample the lower edges of the wings and the narrower contrail in SVG units.
+        for (let x = -15; x <= 69; x++) {
+          const p = new DOMPoint(x, x <= 14 ? 11 : 3).matrixTransform(matrix)
+          const column = Math.floor((p.x - scene.left) / scale / grid.dx)
+          const y = (p.y - scene.top) / scale - grid.skyMargin
+          clearance = Math.min(clearance, (grid.roof[column] ?? Infinity) - y)
+        }
+      }
+      return { first, last, clearance }
+    },
+    { roof, width, dx, skyMargin },
+  )
+  expect(result.first).toBeLessThan(width / 3)
+  expect(result.last).toBeGreaterThan(landmarks.sagrada * dx)
+  expect(result.clearance).toBeGreaterThan(0)
+})
 
 test('Barcelona time runs independently of the visitor clock and manual preview', async ({
   page,

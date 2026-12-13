@@ -33,9 +33,9 @@ export function birdLayer(birds: CanvasRenderingContext2D) {
     flockVisible = night < 0.76
     if (!flockVisible) return false
     birds.globalAlpha = Math.min(1, (0.76 - night) * 3)
-    const x = ((t * 18 + 73) % 600) - 30
+    const lead = width + 30 - ((t * 18 + 73) % (width + 120))
     for (let j = 0; j < 5; j++) {
-      const bx = x - j * 16,
+      const bx = lead + j * 16,
         y = 71 + Math.sin(j * 1.5) * 12 + 7 * Math.sin(t * 0.77 + j * 0.28)
       const angle = 0.3 + Math.sin(t * 6 - j * 1.7) * 0.5
       birds.save()
