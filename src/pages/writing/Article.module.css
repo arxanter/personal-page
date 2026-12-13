@@ -1,10 +1,10 @@
 .piece {
   max-width: 800px;
-  margin: 44px auto 75px;
+  margin: 0 auto 75px;
 }
 
 .piece .meta {
-  margin: 50px 0 14px;
+  margin-bottom: 14px;
 }
 
 .piece h1 {
@@ -69,14 +69,6 @@
 }
 
 @media (width <= 620px) {
-  .piece {
-    margin-top: 30px;
-  }
-
-  .piece .meta {
-    margin-top: 34px;
-  }
-
   .prose {
     font-size: 18px;
   }

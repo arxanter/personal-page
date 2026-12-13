@@ -16,7 +16,7 @@ const { books } = Astro.props
 const years = Map.groupBy(books, (book) => book.data.finished.getUTCFullYear())
 ---
 
-<Page title="Reading log" description="Books and reflections by Anton Zhedik.">
+<Page homeLink title="Reading log" description="Books and reflections by Anton Zhedik.">
   <div class:list={[shared.between, shared.heading]}>
     <h1>
       Reading log<span>.</span>

@@ -31,9 +31,15 @@ const { Content } = await render(post)
   noindex={draft}
 >
   <article class={styles.piece}>
-    <a class={shared.more} href="/writing/">
-      ← All writing
-    </a>
+    <nav class={shared.trail} aria-label="Breadcrumb">
+      <a class={shared.more} href="/">
+        Home
+      </a>
+      <span aria-hidden="true">/</span>
+      <a class={shared.more} href="/writing/">
+        All writing
+      </a>
+    </nav>
     <div class:list={[shared.meta, styles.meta]}>
       {kind} · <time datetime={isoDate(published)}>{formatDate(published)}</time>
       {draft ? ' · Draft' : preview ? ' · Preview' : ''}

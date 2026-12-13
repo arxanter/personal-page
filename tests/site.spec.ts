@@ -45,7 +45,11 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('complementary')).toHaveCount(0)
     const years = await page.locator('main h2').allTextContents()
     expect(years).toEqual([...years].sort().reverse())
-    await page.getByRole('navigation').getByText('Writing').click()
+    const header = page.getByRole('banner')
+    await expect(header.getByRole('link')).toHaveText(['← Home'])
+    await header.getByRole('link', { name: '← Home' }).click()
+    await page.getByRole('link', { name: 'All writing →' }).click()
+    await expect(header.getByRole('link')).toHaveText(['← Home'])
     const images = page.locator('#archive img')
     expect(
       await images.evaluateAll((nodes) => nodes.map((img) => img.getAttribute('loading'))),
@@ -56,13 +60,17 @@ for (const width of [390, 1280]) {
     await expect(page.locator('#archive [data-kind=article]')).toBeHidden()
     await page.getByRole('link', { name: 'Inspect the output', exact: true }).click()
     await expect(page.getByRole('link', { name: /Read the original/ })).toHaveCount(0)
-    await page.getByText('← All writing').click()
+    const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+    await expect(trail.getByRole('link')).toHaveText(['Home', 'All writing'])
+    await trail.getByRole('link', { name: 'All writing' }).click()
     await page.getByRole('button', { name: 'Articles' }).click()
     await expect(results).toHaveText('1 result')
     await expect(page.locator('#archive [data-kind=note]:visible')).toHaveCount(0)
     const post = page.getByRole('link', { name: 'A two-step build', exact: true })
     const cover = await post.locator('img').getAttribute('src')
     await post.click()
+    await expect(header).toHaveCount(0)
+    await expect(trail.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
     await expect(page.getByRole('link', { name: /Read the original/ })).toHaveAttribute(
       'href',
       'https://example.com/article',
@@ -74,6 +82,15 @@ for (const width of [390, 1280]) {
     expect(errors).toEqual([])
   })
 }
+
+test('a missing page offers a direct way home', async ({ page }) => {
+  const response = await page.goto('/missing-page/')
+  expect(response?.status()).toBe(404)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found.')
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await page.getByRole('link', { name: '← Home' }).press('Enter')
+  await expect(page).toHaveURL('/')
+})
 
 test('the career preview types on entry and can be opened immediately', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 })
@@ -275,6 +292,10 @@ test('navigation and reading work without JavaScript', async ({ browser, baseURL
   await page.getByRole('link', { name: 'All writing →' }).click()
   await page.getByText('A two-step build', { exact: true }).click()
   await expect(page.locator('#post-body')).toContainText('Start with a source file')
+  await page.getByRole('link', { name: 'All writing', exact: true }).press('Enter')
+  await expect(page).toHaveURL('/writing/')
+  await page.getByRole('link', { name: '← Home' }).press('Enter')
+  await expect(page).toHaveURL('/')
   await page.close()
 })
 test('no horizontal overflow or broken media', async ({ page }) => {

@@ -1,7 +1,7 @@
 ---
 import ThemePicker from '../components/ThemePicker.astro'
-import { getBooks } from '../lib/content'
 
+import shared from '../styles/shared.module.css'
 import styles from './Page.module.css'
 import '../styles/global.css'
 interface Props {
@@ -10,6 +10,7 @@ interface Props {
   canonical?: string
   image?: string
   noindex?: boolean
+  homeLink?: boolean
 }
 const {
   title,
@@ -17,17 +18,10 @@ const {
   canonical,
   image,
   noindex,
+  homeLink,
 } = Astro.props
-const home = Astro.url.pathname === '/'
 const pageTitle = title ? title + ' · Anton Zhedik' : 'Anton Zhedik · Lead Engineer at Manychat'
 const absolute = (path: string) => Astro.site && new URL(path, Astro.site)
-const hasBooks = !home && (await getBooks()).length > 0
-const nav = [
-  { href: '/writing/', label: 'Writing' },
-  ...(hasBooks ? [{ href: '/reading/', label: 'Reading log' }] : []),
-  { href: '/#experience', label: 'Experience' },
-  { href: '/#consulting', label: 'Consulting' },
-]
 ---
 
 <!doctype html>
@@ -59,18 +53,11 @@ const nav = [
     <a class={styles.skip} href="#main">
       Skip to content
     </a>
-    {!home && (
-      <header class={styles.header}>
-        <nav class={styles.nav} aria-label="Main">
-          <a class={styles.home} href="/">
-            ← Home
-          </a>
-          {nav.map(({ href, label }) => (
-            <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
-              {label}
-            </a>
-          ))}
-        </nav>
+    {homeLink && (
+      <header class:list={[styles.header, shared.trail]}>
+        <a class={shared.more} href="/">
+          ← Home
+        </a>
       </header>
     )}
     <main class={styles.main} id="main">

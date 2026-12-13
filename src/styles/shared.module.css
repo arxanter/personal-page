@@ -27,8 +27,20 @@
   text-underline-offset: 5px;
 }
 
+.trail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--sub);
+  padding-block: clamp(14px, 3vw, 28px);
+}
+
+.trail a {
+  line-height: 44px;
+}
+
 .heading {
-  margin: 62px 0 44px;
+  margin-bottom: 44px;
 }
 
 .print img {
@@ -59,7 +71,7 @@
 
 @media (width <= 620px) {
   .heading {
-    margin: 38px 0 26px;
+    margin-bottom: 26px;
   }
 
   .meta {
