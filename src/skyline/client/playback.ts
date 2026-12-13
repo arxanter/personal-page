@@ -43,7 +43,8 @@ export function createPlayback(
     window.clearTimeout(motionTimer)
     if (!targetScale || !time) return
     const densityLimit = preview ? Math.min(3, targetScale) : targetScale
-    if (scale !== densityLimit) {
+    const resized = scale !== densityLimit
+    if (resized) {
       scale = densityLimit
       for (const { id, top, size } of layers) {
         const layer = contexts[id]
@@ -60,28 +61,30 @@ export function createPlayback(
       needsPaint = true
     }
     const refresh = needsPaint
-    if (needsPaint) {
+    let actorsChanged = false
+    if (refresh) {
       const light = lightAt(minutes, time)
-      view.paint(light, preview)
+      actorsChanged = view.paint(light, preview, resized)
       scene.style.setProperty('--trail', light.night > 0.7 ? '#fcfaf5' : '#172a43')
       scene.toggleAttribute('data-ready', true)
       needsPaint = false
     }
     if (lastFrame && !paused) seconds += Math.min(now - lastFrame, 200) / 1000
     lastFrame = now
-    if (refresh || (onscreen.has(contexts.lights.canvas) && now - lastLights >= 240)) {
-      view.illuminate(seconds, refresh)
-      lastLights = now
-    }
     // Only the two narrow strips need the higher cadence.
     if (refresh || (onscreen.has(contexts.movement.canvas) && now - lastSlowFrame >= 84)) {
       view.animate(seconds)
       lastSlowFrame = now
     }
+    if (paused && !actorsChanged) return
+    if (actorsChanged || (onscreen.has(contexts.lights.canvas) && now - lastLights >= 240)) {
+      view.illuminate(seconds, actorsChanged)
+      lastLights = now
+    }
     const fast = view.animateFast(
       seconds,
-      refresh || onscreen.has(contexts.birds.canvas),
-      refresh || onscreen.has(contexts.beach.canvas),
+      actorsChanged || onscreen.has(contexts.birds.canvas),
+      actorsChanged || onscreen.has(contexts.beach.canvas),
     )
     if (!paused) motionTimer = window.setTimeout(requestDraw, fast ? 26 : 95)
   }

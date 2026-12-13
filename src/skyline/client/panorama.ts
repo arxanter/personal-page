@@ -18,15 +18,21 @@ export function panorama(contexts: Contexts) {
   const water = waterLayer(contexts.movement)
   let night = 0
 
-  function paint(light: Light, preview: boolean) {
+  function paint(light: Light, preview: boolean, resized: boolean) {
+    // At a fixed animation time only the sky and its reflection follow the slider
+    // until the light changes at dawn or dusk.
+    const actorsChanged = resized || night !== light.night
     night = light.night
     const detail = Math.min(4, Math.ceil(contexts.skyline.canvas.width / width))
     const strength = Math.max(0, Math.abs(night - 0.5) * 2 - 0.1) / 0.9
     city.paint(light, strength, preview)
-    windows.prepare(detail)
-    birds.prepare(night, detail)
-    beach.prepare(detail, night)
+    if (actorsChanged) {
+      windows.prepare(detail)
+      birds.prepare(night, detail)
+      beach.prepare(detail, night)
+    }
     water.prepare(detail, night, night > 0.5 ? light.moonX : light.sunX, strength, preview)
+    return actorsChanged
   }
 
   function animateFast(t: number, showSky: boolean, showBeach: boolean) {
