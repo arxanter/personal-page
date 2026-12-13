@@ -7,6 +7,7 @@ export const dx = width / cols,
   dy = 4.6
 // Landmark columns are shared by the skyline and its reflections.
 export const landmarks = { sail: 17, collserola: 44, sagrada: 82, glories: 118 } as const
+export const moonRadius = 26
 export const shoreline = 283
 // The far lane riders overlap the lowest row of windows.
 export const beachTop = 212

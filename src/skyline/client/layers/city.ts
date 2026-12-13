@@ -3,6 +3,7 @@ import type { Light } from '../../scene/daylight'
 import {
   court,
   netTransform,
+  moonRadius,
   hash,
   dx,
   dy,
@@ -87,7 +88,7 @@ export function cityLayer(
     }
     const celestial: Letter = (ch, x, y, color) => skyLetter(ch, x, y, color, strength)
     if (night < 0.5) disk(celestial, sunX, sunY, 46, tint('#e95324', '#fcfaf5', night))
-    else disk(celestial, moonX, moonY, 29, '#ffe5a0', true)
+    else disk(celestial, moonX, moonY, moonRadius, '#ffe5a0', true)
     base.restore()
 
     // Only the sky and reflections move between minutes of full day or night.

@@ -74,9 +74,9 @@ export function lightAt(minutes: number, { sunrise, sunset }: { sunrise: number;
   const fromNoon = 2 * day - 1
   const sunX = 86 + 284 * day
   const sunY = 41 + 45 * fromNoon ** 2 + 60 * fromNoon ** 4
-  // Start high beside the spires and set in the wider gap above the ridge.
-  const moonX = 228 - 36 * lunar
-  const moonY = 37 + (14 + 22 * lunar) * (2 * lunar - 1) ** 2
+  // Rise behind the ridge, cross high above the aerial, then sink behind the hills.
+  const moonX = 189 - 87 * smooth((lunar - 0.16) / 0.68)
+  const moonY = 36 + 133 * (1 - Math.sin(Math.PI * lunar)) ** 1.15
   return { night, dusk, sunX, sunY, moonX, moonY }
 }
 export type Light = ReturnType<typeof lightAt>

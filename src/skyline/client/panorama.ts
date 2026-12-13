@@ -1,5 +1,5 @@
 import { architecture } from '../scene/architecture'
-import type { Light } from '../scene/daylight'
+import { smooth, type Light } from '../scene/daylight'
 import { width, type layers } from '../scene/geometry'
 import { beachLayer } from './layers/beach'
 import { birdLayer } from './layers/birds'
@@ -31,7 +31,10 @@ export function panorama(contexts: Contexts) {
       birds.prepare(night, detail)
       beach.prepare(detail, night)
     }
-    water.prepare(detail, night, night > 0.5 ? light.moonX : light.sunX, strength, preview)
+    // Fade the reflection while the crescent is behind the ridge.
+    const moon = night > 0.5
+    const reflection = moon ? strength * smooth((150 - light.moonY) / 55) : strength
+    water.prepare(detail, night, moon ? light.moonX : light.sunX, reflection, preview)
     return actorsChanged
   }
 

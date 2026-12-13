@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { architecture } from '../src/skyline/scene/architecture.ts'
 import { barcelonaTime, lightAt } from '../src/skyline/scene/daylight.ts'
-import { dx, dy } from '../src/skyline/scene/geometry.ts'
+import { dx, dy, moonRadius } from '../src/skyline/scene/geometry.ts'
 import { disk } from '../src/skyline/scene/sky.ts'
 
 await test('window lights preserve round and square panes and leave sloping roofs dark', () => {
@@ -38,26 +38,34 @@ await test('the rising and setting sun pass behind the skyline', () => {
   }
 })
 
-await test('the entire crescent clears the tower and spires throughout the night', () => {
-  const { skyOnly } = architecture()
+await test('the crescent rises behind the hills and clears the TV tower', () => {
+  const { city, skyOnly } = architecture()
+  const tower = city.filter((g) => g.distant && g.tone !== 'haze' && g.tone !== 'foothills')
+  assert.ok(tower.length > 0)
   let total = 0
-  disk(() => total++, 0, 0, 29, '#fff', true)
-  assert.ok(total > 0)
+  disk(() => total++, 0, 0, moonRadius, '#fff', true)
   for (const date of ['2026-06-21', '2026-12-21']) {
     const day = barcelonaTime(new Date(date + 'T12:00Z'))
-    for (let minute = 0; minute < 1440; minute++) {
-      const { night, moonX, moonY } = lightAt(minute, day)
-      if (night < 0.5) continue
+    const duration = 1440 - day.sunset + day.sunrise
+    for (let elapsed = 0; elapsed < duration; elapsed++) {
+      const minute = (day.sunset + elapsed) % 1440
+      const { moonX, moonY } = lightAt(minute, day)
+      for (const mast of tower) {
+        assert.ok(Math.hypot(mast.x - moonX, mast.y - moonY) > moonRadius + dy)
+      }
       let visible = 0
       disk(
         skyOnly(() => visible++),
         moonX,
         moonY,
-        29,
+        moonRadius,
         '#fff',
         true,
       )
-      assert.equal(visible, total, date + ' at minute ' + minute)
+      const phase = Math.min(elapsed, duration - elapsed) / duration
+      if (phase < 0.005) assert.equal(visible, 0)
+      else if (phase > 0.2) assert.equal(visible, total)
+      else if (phase > 0.08 && phase < 0.13) assert.ok(visible > 0 && visible < total)
     }
   }
 })
