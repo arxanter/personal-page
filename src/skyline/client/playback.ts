@@ -133,14 +133,23 @@ export function createPlayback(
   })
   visibility.observe(scene)
   for (const { id } of layers) if (id !== 'skyline') visibility.observe(contexts[id].canvas)
-  new ResizeObserver(([entry]) => {
+  function resize(sceneWidth: number) {
     const expanded = scene.closest('[data-expanded]')
-    const pixels = entry.contentRect.width * window.devicePixelRatio
+    const pixels = sceneWidth * window.devicePixelRatio
     // Quantise resolution so an ordinary resize does not continuously reprint the city.
     const max = expanded ? (window.innerWidth < 720 ? 4 : 5) : 2
     targetScale = Math.min(max, Math.max(1.5, Math.ceil(pixels / width)))
     if (targetScale !== scale) requestDraw()
-  }).observe(scene)
+  }
+  new ResizeObserver(([entry]) => resize(entry.contentRect.width)).observe(scene)
 
-  return { pause, setTime, finishPreview, active }
+  function start() {
+    // Prime the clock and resolution without waiting for the first observer callbacks.
+    const bounds = scene.getBoundingClientRect()
+    resize(bounds.width)
+    visible = bounds.top < window.innerHeight && bounds.bottom > 0
+    if (visible) sync()
+  }
+
+  return { start, pause, setTime, finishPreview, active }
 }

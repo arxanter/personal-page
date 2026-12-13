@@ -5,6 +5,28 @@ import { cols, dx, dy, landmarks, skyMargin, width } from '../src/skyline/scene/
 
 test.use({ timezoneId: 'America/New_York' })
 
+test('a night reload starts with the Barcelona clock and skips the daytime SVG', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-12T21:15:30Z'))
+  const fallbacks: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/skyline.svg') fallbacks.push(request.url())
+  })
+  await page.goto('/')
+  await expect(page.locator('#scene')).toHaveAttribute('data-ready', '')
+  await page.reload()
+  await expect(page.locator('#local-time')).toHaveText('22:15')
+  await expect(page.locator('#scene')).toHaveAttribute('data-ready', '')
+  const sky = await page.locator('#skyline').evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!
+    return [...ctx.getImageData(canvas.width / 2, canvas.height / 12, 1, 1).data]
+  })
+  expect(sky[3]).toBe(255)
+  expect(sky[0]).toBeLessThan(80)
+  expect(fallbacks).toEqual([])
+})
+
 test('the plane climbs from the left and clears the skyline with its trail', async ({ page }) => {
   await page.goto('/')
   await page.locator('#scene[data-ready]').waitFor()

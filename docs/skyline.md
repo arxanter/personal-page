@@ -1,10 +1,10 @@
 # Barcelona in type
 
-The [static SVG](../src/pages/skyline.svg.ts) and interactive scene share a [144-column drawing](../src/skyline/scene/architecture.ts). The [palette](../src/skyline/scene/palette.ts) and [geometry](../src/skyline/scene/geometry.ts) apply to both renderers. The SVG stays visible until the canvas is ready and remains the fallback without JavaScript.
+The [static SVG](../src/pages/skyline.svg.ts) and interactive scene share a [144-column drawing](../src/skyline/scene/architecture.ts). The [palette](../src/skyline/scene/palette.ts) and [geometry](../src/skyline/scene/geometry.ts) apply to both renderers. The scene reserves space using its aspect ratio. An inline script hides the daytime SVG until deferred modules finish loading. On successful startup the controller removes the fallback before it downloads. Without JavaScript, or if the module fails to load, the SVG remains available.
 
 ## Clock and controls
 
-[daylight.ts](../src/skyline/scene/daylight.ts) uses the visitor’s clock in `Europe/Madrid`. It estimates sunrise and sunset at 41.39° N, 2.17° E with [NOAA’s solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). Taking the UTC offset at noon accounts for daylight saving transitions. No location permission or time service is needed.
+[daylight.ts](../src/skyline/scene/daylight.ts) uses the visitor’s clock in `Europe/Madrid`. It estimates sunrise and sunset at 41.39° N, 2.17° E with [NOAA’s solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). Taking the UTC offset at noon accounts for daylight saving transitions. The solar and lunar arcs are illustrative. The crescent follows the length of the night, with its reflection fading near the hills. No location permission or time service is needed.
 
 [Skyline.astro](../src/components/Skyline.astro) mounts the [controls and clock](../src/skyline/client/controller.ts). The [playback loop](../src/skyline/client/playback.ts) manages visibility, resolution and frame timing. The slider previews a minute of the day. **Live** restores local time. Reduced motion starts the scene paused. A hidden tab or an offscreen scene suspends animation.
 
@@ -36,7 +36,7 @@ node scripts/measure-skyline.mjs
 npm run test:e2e -- --browser=all tests/skyline.spec.ts
 ```
 
-The flight test samples the SVG wings and contrail against the height of each column in the city. The moon test checks that no crescent glyph is masked over the summer and winter solstice nights.
+The flight test samples the SVG wings and contrail against the height of each column in the city. The moon test checks that the ridge masks the rising and setting crescent while the TV tower stays clear throughout both solstice nights.
 
 The Chromium benchmark fixes the clock and starting traffic. It samples playback, a quiet night, expansion, a short window and offscreen suspension. For production comparisons, build and preview the site, then pass the preview URL as the first argument to the script. Use the same device and browser for both builds.
 

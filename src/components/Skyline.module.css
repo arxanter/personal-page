@@ -94,10 +94,19 @@
   }
 }
 
-.scene[data-ready] img {
+.still {
   position: absolute;
-  width: 1px;
-  opacity: 0;
+  inset: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.scene[data-loading] .still {
+  display: none;
+}
+
+.panorama:not(:has([data-ready])) .caption {
+  visibility: hidden;
 }
 
 .viewport {

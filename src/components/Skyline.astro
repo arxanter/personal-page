@@ -6,14 +6,22 @@ import styles from './Skyline.module.css'
 
 <figure class={styles.panorama} id="panorama" aria-label="Barcelona in type">
   <div class={styles.viewport} id="panorama-stage">
-    <div class={styles.scene} id="scene" style={{ aspectRatio: width + ' / ' + height }}>
-      <img
-        id="still"
-        alt="Barcelona skyline with the Sagrada Família, Torre Glòries and waterfront."
-        width={width * 2}
-        height={height * 2}
-        src="/skyline.svg"
-      />
+    <div
+      class={styles.scene}
+      id="scene"
+      role="img"
+      aria-label="Barcelona skyline with the Sagrada Família, Torre Glòries and waterfront."
+      style={{ aspectRatio: width + ' / ' + height }}
+    >
+      <script is:inline>
+        // Keep the daytime fallback out of the first frame while the module loads.
+        {
+          const scene = document.currentScript.parentElement
+          scene.setAttribute('data-loading', '')
+          document.addEventListener('DOMContentLoaded', () => scene.removeAttribute('data-loading'))
+        }
+      </script>
+      <div id="still" class={styles.still} style="background-image: url(/skyline.svg)"></div>
       {layers.map(({ id, top, size }) => (
         <canvas
           id={id}

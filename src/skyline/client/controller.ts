@@ -21,7 +21,7 @@ export function mountSkyline(figure: HTMLElement) {
   setupViewer(scene, reduced)
   let paused = reduced.matches,
     manual = false
-  let time = barcelonaTime(new Date())
+  let time: ReturnType<typeof barcelonaTime>
   let clockTimer: number | undefined
   let pointer: number | undefined
 
@@ -93,4 +93,6 @@ export function mountSkyline(figure: HTMLElement) {
   pause(paused)
   for (const element of [...Object.values(contexts).map((c) => c.canvas), play, slider, live])
     element.hidden = false
+  playback.start()
+  scene.querySelector('#still')?.remove()
 }
