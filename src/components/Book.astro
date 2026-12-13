@@ -28,7 +28,7 @@ const { Content } = await render(book)
     <Image class={styles.cover} src={cover} alt="" width={210} />
   ) : (
     <div class:list={[styles.cover, styles.placeholder]} aria-hidden="true">
-      {title}
+      {compact ? Array.from(title)[0] : title}
     </div>
   )}
   <div class:list={[shared.info, styles.info]}>
@@ -37,17 +37,17 @@ const { Content } = await render(book)
       {draft ? ' · Draft' : ''}
     </div>
     <h3>{title}</h3>
-    <div>{authors}</div>
+    <div class={styles.authors}>{authors}</div>
     {!compact && <p>{synopsis}</p>}
-    <aside>
+    <div class={styles.reflection}>
       <Content />
-    </aside>
+    </div>
     {compact ? (
       <a class={shared.more} href={'/reading/#' + book.id}>
         View in reading log →
       </a>
     ) : (
-      <a class={shared.more} href={purchase}>
+      <a class={shared.more} href={purchase} aria-label={'Buy the book — ' + title}>
         Buy the book ↗
       </a>
     )}

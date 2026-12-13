@@ -28,7 +28,8 @@ const { books } = Astro.props
         <button aria-controls="slides" id="prev" aria-label="Previous book">
           ←
         </button>
-        <span id="position" class={styles.position} aria-live="polite"></span>
+        <span id="position" class={styles.position} aria-hidden="true"></span>
+        <span role="status" class={shared.announcement}></span>
         <button aria-controls="slides" id="next" aria-label="Next book">
           →
         </button>
@@ -41,7 +42,9 @@ const { books } = Astro.props
   if (controls) {
     const shelf = controls.parentElement!
     shelf.setAttribute('aria-roledescription', 'carousel')
-    const books = shelf.querySelectorAll<HTMLElement>('#slides article')
+    const books = shelf.querySelectorAll<HTMLElement>('#slides > article')
+    const status = controls.querySelector('[role="status"]')!
+    const position = controls.querySelector('#position')!
     let current = 0
     function move(delta: number) {
       current = (current + delta + books.length) % books.length
@@ -49,7 +52,9 @@ const { books } = Astro.props
         book.inert = i !== current
         book.style.visibility = i === current ? 'visible' : 'hidden'
       }
-      shelf.querySelector('#position')!.textContent = current + 1 + ' / ' + books.length
+      const title = books[current].querySelector('h3')!.textContent
+      status.textContent = `${title}, book ${current + 1} of ${books.length}`
+      position.textContent = `${current + 1} / ${books.length}`
     }
     const next = shelf.querySelector<HTMLButtonElement>('#next')!
     shelf.querySelector<HTMLButtonElement>('#prev')!.onclick = () => move(-1)

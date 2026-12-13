@@ -33,28 +33,39 @@ const posts = await getPosts()
         <button aria-pressed="false" data-filter="note">
           Notes
         </button>
+        <span role="status" class={shared.announcement}></span>
       </div>
     )}
   </div>
-  <div id="archive">
-    {posts.length === 0 && <p>No articles or notes yet.</p>}
-    {posts.map((post) => (
-      <Entry post={post} heading="h2" />
-    ))}
-  </div>
+  {posts.length ? (
+    <ul class={shared.entries} id="archive">
+      {posts.map((post, index) => (
+        <li data-kind={post.data.kind}>
+          <Entry post={post} heading="h2" lazy={index >= 2} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>No articles or notes yet.</p>
+  )}
 </Page>
 <script>
   const filters = document.querySelector<HTMLElement>('#writing-filters')
   if (filters) {
     const buttons = filters.querySelectorAll('button')
+    const status = filters.querySelector('[role="status"]')!
     const entries = document.querySelectorAll<HTMLElement>('#archive [data-kind]')
     filters.hidden = false
     for (const button of buttons) {
       button.onclick = () => {
         for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
-        for (const entry of entries)
+        let count = 0
+        for (const entry of entries) {
           entry.hidden =
             button.dataset.filter !== 'all' && button.dataset.filter !== entry.dataset.kind
+          if (!entry.hidden) count++
+        }
+        status.textContent = count + (count === 1 ? ' result' : ' results')
       }
     }
   }

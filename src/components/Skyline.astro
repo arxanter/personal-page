@@ -112,7 +112,7 @@ function canvasProps({ id, top, size }: (typeof layers)[number]) {
       id="live"
       class={styles.live}
       type="button"
-      aria-label="Return to Barcelona time"
+      aria-label="Live — return to Barcelona time"
       hidden
     >
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -139,6 +139,7 @@ function canvasProps({ id, top, size }: (typeof layers)[number]) {
       class={styles.expand}
       aria-controls="panorama-stage"
       aria-expanded="false"
+      aria-describedby="panorama-help"
       aria-label="Expand panorama"
       title="Expand panorama"
       hidden
@@ -148,6 +149,10 @@ function canvasProps({ id, top, size }: (typeof layers)[number]) {
         <path class={styles.close} d="M6 2v4H2m12 0h-4V2m0 12v-4h4M2 10h4v4" />
       </svg>
     </button>
+    <span id="panorama-help" hidden>
+      When expanded, use the left and right arrow keys on this button to pan on narrow screens.
+      Press Escape to collapse.
+    </span>
   </figcaption>
 </figure>
 <script>

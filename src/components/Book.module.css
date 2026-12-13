@@ -36,11 +36,19 @@
 
 .placeholder {
   padding: 18px;
+  overflow-wrap: anywhere;
   aspect-ratio: 0.69;
   background: var(--ink);
   color: var(--bg);
   font-size: 22px;
   line-height: 1.15;
+}
+
+.compact .placeholder {
+  display: grid;
+  place-items: center;
+  font: 36px var(--display);
+  padding: 0;
 }
 
 .book h3 {
@@ -50,17 +58,17 @@
 }
 
 .book p,
-.book aside {
+.book .reflection {
   max-width: 63ch;
 }
 
-.book aside {
+.book .reflection {
   margin: 20px 0;
   border-left: 2px solid var(--accent);
   padding-left: 16px;
 }
 
-.info aside p {
+.info .reflection p {
   color: inherit;
   font-size: inherit;
 }
@@ -70,11 +78,11 @@
   margin: 4px 0 0;
 }
 
-.book.compact aside {
+.book.compact .reflection {
   margin: 10px 0;
 }
 
-.compact .info aside p {
+.compact .info .reflection p {
   font-size: 16px;
   margin: 0;
 }
@@ -113,7 +121,8 @@
     font-size: 21px;
   }
 
-  .compact .info > div {
+  .compact .authors,
+  .compact .meta {
     font-size: 15px;
     line-height: 1.35;
   }
@@ -123,16 +132,16 @@
     align-self: end;
   }
 
-  .compact .info > div:not(.meta) {
+  .compact .authors {
     align-self: start;
   }
 
-  .compact .info aside,
+  .compact .info .reflection,
   .compact .info > a {
     grid-column: 1/-1;
   }
 
-  .compact .info aside {
+  .compact .info .reflection {
     margin: 10px 0 4px;
   }
 

@@ -290,6 +290,30 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
+@media (forced-colors: active) {
+  .slider[type='range']:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    background: CanvasText;
+  }
+
+  .slider::-moz-range-track {
+    background: CanvasText;
+  }
+
+  .slider::-webkit-slider-thumb {
+    background: Highlight;
+    border-color: Canvas;
+  }
+
+  .slider::-moz-range-thumb {
+    background: Highlight;
+    border-color: Canvas;
+  }
+}
+
 .caption .live {
   min-width: 46px;
   justify-content: center;

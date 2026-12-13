@@ -101,7 +101,7 @@ export function initCareer() {
   toggle.hidden = false
 
   let transition: Animation | undefined
-  toggle.addEventListener('click', () => {
+  toggle.addEventListener('click', (event) => {
     finishTyping?.()
     const opening = toggle.getAttribute('aria-expanded') === 'false'
     const from = story.getBoundingClientRect().height
@@ -109,6 +109,13 @@ export function initCareer() {
     toggle.setAttribute('aria-expanded', String(opening))
     story.setAttribute('aria-hidden', String(!opening))
     const to = story.getBoundingClientRect().height
+    // The button moves below the full story. Keep keyboard readers at its beginning.
+    if (opening && event.detail === 0) {
+      story.tabIndex = -1
+      story.focus({ preventScroll: true })
+      story.firstElementChild!.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    }
+    if (!opening) story.removeAttribute('tabindex')
     if (!opening && toggle.getBoundingClientRect().top < 0) {
       career.scrollIntoView({ block: 'start', behavior: motion.matches ? 'instant' : 'smooth' })
     }

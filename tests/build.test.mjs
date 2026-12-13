@@ -20,13 +20,17 @@ const posts = entries('writing')
 const books = entries('books')
 const home = readFileSync('dist/index.html', 'utf8')
 
-await test('the fixture build publishes the article and first book without draft assets', () => {
+await test('the fixture build includes filters and book controls without draft assets', () => {
   const dir = 'tests/fixtures/dist'
   const read = (file) => readFileSync(join(dir, file), 'utf8')
   assert.match(read('writing/article/index.html'), /A two-step build/)
   assert.equal(read('covers/article.svg'), printV1('test-article'))
   assert(existsSync(join(dir, 'covers/article.png')))
   assert.match(read('reading/index.html'), /Example volume one/)
+  assert.match(read('reading/index.html'), /Example volume three/)
+  assert.match(read('index.html'), /id="book-controls"/)
+  assert.match(read('writing/index.html'), /id="writing-filters"/)
+  assert.match(read('writing/output/index.html'), /Inspect the output/)
   assert(!existsSync(join(dir, 'writing/note')))
   assert(!existsSync(join(dir, 'covers/note.svg')))
   assert(!existsSync(join(dir, 'covers/note.png')))

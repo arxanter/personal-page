@@ -26,7 +26,12 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: 'Pause animation' }).click()
     const count = await page.locator('#slides article').count()
     await expect(page.locator('#position')).toHaveText('1 / ' + count)
-    await page.getByRole('button', { name: 'Next book' }).click()
+    const next = page.getByRole('button', { name: 'Next book' })
+    await next.press('Enter')
+    await expect(next).toBeFocused()
+    await expect(page.locator('#books').getByRole('status')).toHaveText(
+      'Example volume two, book 2 of ' + count,
+    )
     await expect(page.locator('#position')).toHaveText('2 / ' + count)
     await page.getByRole('button', { name: 'Next book' }).press('ArrowLeft')
     await expect(page.locator('#position')).toHaveText('1 / ' + count)
@@ -34,17 +39,28 @@ for (const width of [390, 1280]) {
     const href = await bookLink.getAttribute('href')
     await bookLink.click()
     await expect(page).toHaveURL(href!)
+    await expect(
+      page.getByRole('link', { name: 'Buy the book — Example volume three' }),
+    ).toHaveAttribute('href', 'https://example.com/third')
+    await expect(page.getByRole('complementary')).toHaveCount(0)
     const years = await page.locator('main h2').allTextContents()
     expect(years).toEqual([...years].sort().reverse())
     await page.getByRole('navigation').getByText('Writing').click()
+    const images = page.locator('#archive img')
+    expect(
+      await images.evaluateAll((nodes) => nodes.map((img) => img.getAttribute('loading'))),
+    ).toEqual(['eager', 'eager', 'lazy'])
+    const results = page.getByRole('status')
     await page.getByRole('button', { name: 'Notes', exact: true }).click()
-    await expect(page.locator('#archive a[data-kind=article]:visible')).toHaveCount(0)
-    await page.locator('#archive a[data-kind]:visible').first().click()
+    await expect(results).toHaveText('2 results')
+    await expect(page.locator('#archive [data-kind=article]')).toBeHidden()
+    await page.getByRole('link', { name: 'Inspect the output', exact: true }).click()
     await expect(page.getByRole('link', { name: /Read the original/ })).toHaveCount(0)
     await page.getByText('← All writing').click()
     await page.getByRole('button', { name: 'Articles' }).click()
-    await expect(page.locator('#archive a[data-kind=note]:visible')).toHaveCount(0)
-    const post = page.locator('#archive a[data-kind=article]')
+    await expect(results).toHaveText('1 result')
+    await expect(page.locator('#archive [data-kind=note]:visible')).toHaveCount(0)
+    const post = page.getByRole('link', { name: 'A two-step build', exact: true })
     const cover = await post.locator('img').getAttribute('src')
     await post.click()
     await expect(page.getByRole('link', { name: /Read the original/ })).toHaveAttribute(
@@ -58,6 +74,7 @@ for (const width of [390, 1280]) {
     expect(errors).toEqual([])
   })
 }
+
 test('the career preview types on entry and can be opened immediately', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -73,11 +90,11 @@ test('the career preview types on entry and can be opened immediately', async ({
   const clip = () => excerpt.evaluate((el) => getComputedStyle(el).clipPath)
   await expect.poll(clip).not.toBe(await clip())
   expect(await buttonTop()).toBe(top)
-  await toggle.press('Enter')
+  await toggle.click()
   await expect(toggle).toHaveAccessibleName('Show less')
   await expect(excerpt).toHaveCSS('clip-path', 'none')
   await expect(page.locator('#career-story')).toHaveAttribute('aria-hidden', 'false')
-  await toggle.press('Space')
+  await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(excerpt).not.toHaveAttribute('data-typing')
 })
@@ -92,6 +109,56 @@ test('reduced motion shows a static career preview with two fading lines', async
   expect(await lines()).toBeCloseTo(2, 1)
   await page.getByRole('button', { name: 'Read the full story' }).click()
   expect(await lines()).toBeGreaterThan(2)
+})
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(
+    'the career button follows the story with ' + reducedMotion,
+    async ({ page, browserName }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.emulateMedia({ reducedMotion })
+      await page.goto('/#experience')
+      const toggle = page.locator('#career button')
+      const story = page.locator('#career-story')
+      await toggle.press('Enter')
+      await expect(toggle).toHaveAccessibleName('Show less')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await expect(story).toBeFocused()
+      await expect(story.locator('p').first()).toBeInViewport({ ratio: 0.99 })
+      await expect.poll(() => story.evaluate((el) => el.clientHeight >= el.scrollHeight)).toBe(true)
+      const belowText = () =>
+        toggle.evaluate(
+          (el) =>
+            Math.round(el.getBoundingClientRect().top) >=
+            Math.round(document.getElementById('career-story')!.getBoundingClientRect().bottom),
+        )
+      expect(await belowText()).toBe(true)
+      // On macOS, WebKit includes buttons in keyboard navigation with Option+Tab.
+      const macWebKit = browserName === 'webkit' && process.platform === 'darwin'
+      await page.keyboard.press(macWebKit ? 'Alt+Tab' : 'Tab')
+      await expect(toggle).toBeFocused()
+      await expect(toggle).toBeInViewport()
+      await page.keyboard.press('Space')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await expect(toggle).toBeFocused()
+      await expect(toggle).toBeInViewport({ ratio: 0.99 })
+      expect(await belowText()).toBe(true)
+    },
+  )
+}
+
+test('a compact book without artwork fits on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 366, height: 800 })
+  await page.goto('/')
+  const book = page.getByRole('region', { name: 'Recent books' }).getByRole('article')
+  await expect(book.getByRole('heading')).toHaveText('Example volume three')
+  const cover = book.locator('div[aria-hidden="true"]')
+  await expect(cover).toBeVisible()
+  expect(
+    await cover.evaluate(
+      (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ),
+  ).toBe(true)
 })
 
 test('engineering guides keep the last selection on top and the tabs in place', async ({

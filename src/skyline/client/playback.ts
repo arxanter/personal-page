@@ -7,7 +7,7 @@ export function createPlayback(
   contexts: Contexts,
   onVisibility: (active: boolean) => void,
 ) {
-  const view = panorama(contexts)
+  let view: ReturnType<typeof panorama> | undefined
   let paused = true,
     visible = false,
     seconds = 0
@@ -24,6 +24,7 @@ export function createPlayback(
   let scale = 0,
     targetScale = 0
   const active = () => visible && !document.hidden
+  const narrow = matchMedia('(width < 720px)')
   const onscreen = new Set<Element>()
 
   function setTime(next: number, day: ReturnType<typeof barcelonaTime>, dragging: boolean) {
@@ -41,8 +42,8 @@ export function createPlayback(
     frame = 0
     if (!active()) return
     window.clearTimeout(motionTimer)
-    if (!targetScale || !time) return
-    const densityLimit = preview ? Math.min(3, targetScale) : targetScale
+    if (!targetScale || !time || !view) return
+    const densityLimit = preview ? Math.min(narrow.matches ? 2 : 3, targetScale) : targetScale
     const resized = scale !== densityLimit
     if (resized) {
       scale = densityLimit
@@ -95,7 +96,10 @@ export function createPlayback(
 
   function sync() {
     syncFlight()
-    if (!active()) {
+    if (active()) {
+      // Avoid constructing the city when the reader starts below the panorama.
+      view ??= panorama(contexts)
+    } else {
       lastFrame = 0
       cancelAnimationFrame(frame)
       frame = 0
@@ -112,7 +116,7 @@ export function createPlayback(
   function finishPreview() {
     if (!preview) return
     preview = false
-    view.releaseCity()
+    view?.releaseCity()
     // Always reprint at full precision, including when both scales are equal.
     needsPaint = true
     requestDraw()
@@ -137,7 +141,7 @@ export function createPlayback(
     const expanded = scene.closest('[data-expanded]')
     const pixels = sceneWidth * window.devicePixelRatio
     // Quantise resolution so an ordinary resize does not continuously reprint the city.
-    const max = expanded ? (window.innerWidth < 720 ? 4 : 5) : 2
+    const max = expanded ? (narrow.matches ? 4 : 5) : 2
     targetScale = Math.min(max, Math.max(1.5, Math.ceil(pixels / width)))
     if (targetScale !== scale) requestDraw()
   }

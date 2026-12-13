@@ -47,13 +47,13 @@ const [posts, books] = await Promise.all([getPosts(), getBooks()])
       </div>
       <div class={styles.actions} id="contacts">
         <a href="https://github.com/arxanter" target="_blank" rel="noopener">
-          <svg>
+          <svg aria-hidden="true">
             <use href="#github" />
           </svg>
           GitHub
         </a>
         <a href="https://www.linkedin.com/in/antonzhedik" target="_blank" rel="noopener">
-          <svg>
+          <svg aria-hidden="true">
             <use href="#linkedin" />
           </svg>
           LinkedIn
@@ -80,11 +80,13 @@ const [posts, books] = await Promise.all([getPosts(), getBooks()])
           All writing →
         </a>
       </div>
-      <div class={styles.recent}>
+      <ul class:list={[shared.entries, styles.recent]}>
         {posts.slice(0, 3).map((post) => (
-          <Entry post={post} />
+          <li>
+            <Entry post={post} />
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )}
   {books.length > 0 && <Shelf books={books.slice(0, 5)} />}

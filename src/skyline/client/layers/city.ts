@@ -151,8 +151,15 @@ export function cityLayer(
     )
     ctx.restore()
     const ridgeOpacity = 1 - 0.35 * dusk
+    // Keep the original overlap order while sharing the ink of consecutive glyphs.
+    let tone: Tone | undefined
     for (const g of glyphs) {
-      letter(g.char, g.x, g.y, colors[g.tone], g.tone === 'haze' ? ridgeOpacity : 1)
+      if (tone !== g.tone) {
+        tone = g.tone
+        ctx.fillStyle = colors[tone]
+        ctx.globalAlpha = tone === 'haze' ? ridgeOpacity : 1
+      }
+      ctx.fillText(g.char, g.x, g.y)
     }
     ctx.save()
     // Stroke all characters first so the outlines never cross the leaves.

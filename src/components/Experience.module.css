@@ -29,7 +29,7 @@
   position: relative;
 }
 
-.paper,
+.paper:has([data-typing]),
 .story {
   overflow: clip;
 }

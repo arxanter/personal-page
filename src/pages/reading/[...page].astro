@@ -13,7 +13,7 @@ interface Props {
   books: Awaited<ReturnType<typeof getBooks>>
 }
 const { books } = Astro.props
-const years = [...new Set(books.map((book) => book.data.finished.getUTCFullYear()))]
+const years = Map.groupBy(books, (book) => book.data.finished.getUTCFullYear())
 ---
 
 <Page title="Reading log" description="Books and reflections by Anton Zhedik.">
@@ -23,14 +23,12 @@ const years = [...new Set(books.map((book) => book.data.finished.getUTCFullYear(
     </h1>
   </div>
 
-  {years.map((year) => (
+  {[...years].map(([year, volumes]) => (
     <Fragment>
       <h2 class={styles.year}>{year}</h2>
-      {books
-        .filter((book) => book.data.finished.getUTCFullYear() === year)
-        .map((book) => (
-          <Book book={book} />
-        ))}
+      {volumes.map((book) => (
+        <Book book={book} />
+      ))}
     </Fragment>
   ))}
 </Page>
