@@ -13,12 +13,11 @@ await test('window lights preserve round and square panes and leave sloping roof
   assert.ok(!chars.has('/') && !chars.has('\\'))
 })
 
-await test('the rising sun, setting sun and crescent pass behind the skyline', () => {
+await test('the rising and setting sun pass behind the skyline', () => {
   const { city, skyOnly } = architecture()
   const day = barcelonaTime(new Date('2026-12-13T12:00Z'))
-  for (const minute of [day.sunrise + 65, day.sunset - 45, day.sunset + 53]) {
-    const { sunX, sunY, moonX, moonY, night } = lightAt(minute, day)
-    const moon = night > 0.5
+  for (const minute of [day.sunrise + 65, day.sunset - 45]) {
+    const { sunX, sunY } = lightAt(minute, day)
     let visible = 0
     let total = 0
     const draw = skyOnly((_, x, y) => {
@@ -30,12 +29,35 @@ await test('the rising sun, setting sun and crescent pass behind the skyline', (
         total++
         draw(...args)
       },
-      moon ? moonX : sunX,
-      moon ? moonY : sunY,
-      moon ? 29 : 46,
+      sunX,
+      sunY,
+      46,
       '#fff',
-      moon,
     )
     assert.ok(visible > 0 && visible < total)
+  }
+})
+
+await test('the entire crescent clears the tower and spires throughout the night', () => {
+  const { skyOnly } = architecture()
+  let total = 0
+  disk(() => total++, 0, 0, 29, '#fff', true)
+  assert.ok(total > 0)
+  for (const date of ['2026-06-21', '2026-12-21']) {
+    const day = barcelonaTime(new Date(date + 'T12:00Z'))
+    for (let minute = 0; minute < 1440; minute++) {
+      const { night, moonX, moonY } = lightAt(minute, day)
+      if (night < 0.5) continue
+      let visible = 0
+      disk(
+        skyOnly(() => visible++),
+        moonX,
+        moonY,
+        29,
+        '#fff',
+        true,
+      )
+      assert.equal(visible, total, date + ' at minute ' + minute)
+    }
   }
 })
