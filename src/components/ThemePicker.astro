@@ -1,0 +1,62 @@
+---
+import styles from './ThemePicker.module.css'
+
+const themes = [
+  { value: 'system', label: 'System', icon: 'M3 4h18v12H3z M12 16v4 M8 20h8' },
+  {
+    value: 'light',
+    label: 'Light',
+    icon: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  },
+  { value: 'dark', label: 'Dark', icon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z' },
+]
+---
+
+<div id="theme-picker" class={styles.picker} role="radiogroup" aria-label="Color theme" hidden>
+  {themes.map(({ value, label, icon }) => (
+    <label title={label}>
+      <input type="radio" name="theme" value={value} aria-label={label} />
+      <svg
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d={icon} />
+      </svg>
+    </label>
+  ))}
+</div>
+<script>
+  const picker = document.querySelector<HTMLElement>('#theme-picker')!
+  const root = document.documentElement
+  const choices = picker.querySelectorAll('input')
+
+  function select(theme?: string | null) {
+    if (theme === 'light' || theme === 'dark') root.dataset.theme = theme
+    else delete root.dataset.theme
+    for (const choice of choices) choice.checked = choice.value === (root.dataset.theme ?? 'system')
+  }
+
+  select(root.dataset.theme)
+  picker.hidden = false
+  picker.addEventListener('change', (event) => {
+    if (!(event.target instanceof HTMLInputElement)) return
+    select(event.target.value)
+    try {
+      if (root.dataset.theme) localStorage.setItem('theme', root.dataset.theme)
+      else localStorage.removeItem('theme')
+    } catch {
+      // The selected theme still works on this page.
+    }
+  })
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'theme' || event.key === null) select(event.newValue)
+  })
+</script>

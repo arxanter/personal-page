@@ -42,7 +42,7 @@ export function mountSkyline(figure: HTMLElement) {
     const evening = (time.sunset / 1440) * 100
     slider.style.setProperty(
       '--track',
-      `linear-gradient(to right, #304667 ${dawn - 7}%, #df764a ${dawn}%, #efb460 52%, #df764a ${evening}%, #304667 ${evening + 7}%)`,
+      `linear-gradient(to right, var(--twilight) ${dawn - 7}%, #df764a ${dawn}%, #efb460 52%, #df764a ${evening}%, var(--twilight) ${evening + 7}%)`,
     )
     if (!manual) clockTimer = window.setTimeout(localClock, 60000 - (now.getTime() % 60000) + 10)
     updateTime()

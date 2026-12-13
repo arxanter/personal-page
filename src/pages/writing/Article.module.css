@@ -38,12 +38,13 @@
 
 .prose pre {
   padding: 24px;
-  background: #f2efe6;
+  background: light-dark(#f2efe6, var(--surface));
   overflow: auto;
   font: 15px/1.65 var(--mono);
 }
 
 .prose img {
+  background: light-dark(transparent, #e1e5e8);
   display: block;
   width: 100%;
   height: auto;

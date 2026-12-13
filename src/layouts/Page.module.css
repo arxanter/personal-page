@@ -34,6 +34,8 @@
 
 .footer {
   font: 12px/1.55 var(--mono);
+  flex-wrap: wrap;
+  gap: 8px;
   color: var(--sub);
   letter-spacing: 0.045em;
   border-top: 1px solid var(--line);
@@ -66,10 +68,6 @@
 
   .home {
     width: 100%;
-  }
-
-  .footer {
-    font-size: 10px;
   }
 }
 
@@ -107,14 +105,39 @@
   text-underline-offset: 4px;
 }
 
-@media (width <= 540px) {
+@media (width <= 720px) {
   .footer {
-    flex-wrap: wrap;
-    gap: 12px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+
+  .footer > span {
+    display: none;
   }
 
   .links {
+    gap: 5vw;
+  }
+
+  .links a {
+    line-height: 44px;
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .footer [hidden] + .links {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+@media (width <= 520px) {
+  .links a span {
+    display: none;
+  }
+
+  .links a::first-letter {
+    text-transform: uppercase;
   }
 }

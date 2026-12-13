@@ -29,17 +29,17 @@
   width: 100%;
   height: auto;
   box-shadow:
-    1px 2px #bbb,
-    3px 4px #dadacf,
-    3px 10px 18px #24160323;
+    1px 2px light-dark(#bbb, #63707c),
+    3px 4px light-dark(#dadacf, #394957),
+    3px 10px 18px light-dark(#24160323, #0006);
 }
 
 .placeholder {
   padding: 18px;
   overflow-wrap: anywhere;
   aspect-ratio: 0.69;
-  background: var(--ink);
-  color: var(--bg);
+  background: light-dark(#172a43, #28415c);
+  color: #fcfaf5;
   font-size: 22px;
   line-height: 1.15;
 }

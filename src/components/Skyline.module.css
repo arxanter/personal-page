@@ -48,11 +48,35 @@
   overflow: hidden;
 }
 
+/* The beach and water are drawn in dark ink on a transparent background. */
+.scene[data-ready],
+.scene:not([data-loading]):has(.still) {
+  background: linear-gradient(
+    transparent 64%,
+    light-dark(transparent, #e5dfd3) 69%,
+    light-dark(transparent, #d6d5ca) 83%,
+    light-dark(transparent, #94b3c5) 85%,
+    transparent
+  );
+}
+
+.scene:not([data-loading]):has(.still)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: url('#sky-dome');
+  background: light-dark(transparent, #dae1e3);
+}
+
 .sky {
   position: absolute;
   inset: 0;
   pointer-events: none;
   clip-path: url('#sky-dome');
+}
+
+.scene[data-ready] .sky {
+  background: linear-gradient(light-dark(transparent, #18395638), transparent);
 }
 
 /* A small, composited sprite crosses the sky independently of the canvas tick. */
@@ -195,7 +219,7 @@
     z-index: 1;
     background: var(--bg);
     border: 1px solid var(--line);
-    box-shadow: 0 3px 14px #172a430d;
+    box-shadow: 0 3px 14px var(--shadow);
     border-radius: 32px;
     padding: 6px 8px 6px 22px;
   }
@@ -237,6 +261,8 @@
 }
 
 .slider[type='range'] {
+  --twilight: light-dark(#304667, #7b98c0);
+
   appearance: none;
   min-width: 40px;
   flex: 1;

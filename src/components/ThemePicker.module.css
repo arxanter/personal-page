@@ -1,0 +1,58 @@
+.picker {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+
+.picker label {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.picker input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.picker label:hover {
+  color: var(--accent);
+}
+
+.picker label:has(:checked) {
+  color: var(--bg);
+  background: var(--ink);
+}
+
+.picker label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (width <= 720px) {
+  .picker label {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .picker label:has(:checked) {
+    border: 2px solid Highlight;
+  }
+}
+
+@media print {
+  .picker {
+    display: none;
+  }
+}

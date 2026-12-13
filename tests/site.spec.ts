@@ -201,9 +201,57 @@ test('engineering guides keep the last selection on top and the tabs in place', 
   expect(await positions()).toEqual(initial)
 })
 
-test('navigation and reading work without JavaScript', async ({ browser, baseURL }) => {
-  const page = await browser.newPage({ javaScriptEnabled: false, baseURL })
+test('mobile footer keeps theme and links on one row', async ({ page }) => {
+  await page.goto('/writing/')
+  const footer = page.getByRole('contentinfo')
+  const picker = footer.getByRole('radiogroup', { name: 'Color theme' })
+  const source = footer.getByRole('link', { name: 'Source on GitHub' })
+  const top = footer.getByRole('link', { name: 'Back to top' })
+  await expect(picker).toBeVisible()
+  for (const width of [320, 390, 521, 568]) {
+    await page.setViewportSize({ width, height: 640 })
+    const [themeBox, sourceBox, topBox] = await Promise.all(
+      [picker, source, top].map((item) => item.boundingBox()),
+    )
+    expect(themeBox!.y + themeBox!.height / 2).toBeCloseTo(sourceBox!.y + sourceBox!.height / 2)
+    expect(themeBox!.x + themeBox!.width).toBeLessThan(sourceBox!.x)
+    expect(sourceBox!.x + sourceBox!.width).toBeLessThan(topBox!.x)
+    expect(topBox!.x + topBox!.width).toBeLessThanOrEqual(width)
+  }
+})
+
+test('theme follows the system unless the reader chooses an override', async ({ page }) => {
+  const system = page.getByRole('radio', { name: 'System' })
+  const light = page.getByRole('radio', { name: 'Light' })
+  const dark = page.getByRole('radio', { name: 'Dark' })
+  const body = page.locator('body')
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
+  await expect(system).toBeChecked()
+  await expect(body).toHaveCSS('background-color', 'rgb(16, 25, 35)')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(body).toHaveCSS('background-color', 'rgb(252, 250, 245)')
+
+  await dark.check()
+  await page.goto('/writing/')
+  await expect(dark).toBeChecked()
+  await expect(body).toHaveCSS('background-color', 'rgb(16, 25, 35)')
+  await dark.press('ArrowLeft')
+  await expect(light).toBeChecked()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(body).toHaveCSS('background-color', 'rgb(252, 250, 245)')
+  await light.press('ArrowLeft')
+  await expect(system).toBeFocused()
+  await expect(body).toHaveCSS('background-color', 'rgb(16, 25, 35)')
+  await page.reload()
+  await expect(system).toBeChecked()
+})
+
+test('navigation and reading work without JavaScript', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL, colorScheme: 'dark' })
+  await page.goto('/')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 25, 35)')
+  await expect(page.getByRole('radiogroup', { name: 'Color theme' })).toBeHidden()
   await expect(page.locator('#still')).toBeVisible()
   await expect(page.locator('#career button')).toBeHidden()
   await expect(page.locator('#career-story')).not.toHaveAttribute('aria-hidden')

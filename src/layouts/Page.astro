@@ -1,4 +1,5 @@
 ---
+import ThemePicker from '../components/ThemePicker.astro'
 import { getBooks } from '../lib/content'
 
 import styles from './Page.module.css'
@@ -34,6 +35,16 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      // Apply an explicit preference before the first paint. CSS follows the system otherwise.
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {
+        // Storage can be blocked even when JavaScript is enabled.
+      }
+    </script>
     <meta name="description" content={description} />
     {(noindex || !Astro.site || import.meta.env.DEV) && <meta name="robots" content="noindex" />}
     {Astro.site && <link rel="canonical" href={canonical ?? absolute(Astro.url.pathname)} />}
@@ -67,9 +78,14 @@ const nav = [
     </main>
     <footer class={styles.footer}>
       <span>Anton Zhedik · Barcelona</span>
+      <ThemePicker />
       <div class={styles.links}>
-        <a href="https://github.com/arxanter/personal-page">Source on GitHub ↗</a>
-        <a href="#top">Back to top ↑</a>
+        <a href="https://github.com/arxanter/personal-page" aria-label="Source on GitHub">
+          Source<span> on GitHub</span> ↗
+        </a>
+        <a href="#top" aria-label="Back to top">
+          <span>Back to </span>top ↑
+        </a>
       </div>
     </footer>
   </body>

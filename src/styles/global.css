@@ -4,14 +4,31 @@
 
 html {
   scroll-padding-top: 20px;
+  color-scheme: light;
+}
+
+@media screen {
+  html {
+    color-scheme: light dark;
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
 }
 
 body {
-  --bg: #fcfaf5;
-  --ink: #172a43;
-  --sub: #506075;
-  --line: #d5d9db;
-  --accent: #be3913;
+  --bg: light-dark(#fcfaf5, #101923);
+  --ink: light-dark(#172a43, #ebece8);
+  --sub: light-dark(#506075, #afbdcc);
+  --line: light-dark(#d5d9db, #374655);
+  --accent: light-dark(#be3913, #ff936c);
+  --surface: light-dark(#e9edef, #213142);
+  --shadow: light-dark(#172a431c, #0004);
   --display: 'Helvetica Neue', arial, sans-serif;
   --mono: 'SFMono-Regular', consolas, 'Liberation Mono', menlo, monospace;
 

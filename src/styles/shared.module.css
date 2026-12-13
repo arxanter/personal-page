@@ -35,11 +35,12 @@
   display: block;
   width: 100%;
   height: auto;
+  mix-blend-mode: multiply;
 }
 
 .print {
   aspect-ratio: 2;
-  background: #f2efe6;
+  background: light-dark(white, #d5dee4);
   overflow: hidden;
 }
 

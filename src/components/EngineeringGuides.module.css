@@ -52,8 +52,8 @@
 }
 
 .sheet {
-  --paper: #f3f5f5;
-  --edge: #b8c2ca;
+  --paper: light-dark(#f3f5f5, #162332);
+  --edge: light-dark(#b8c2ca, #485c70);
 
   grid-area: 1 / 1;
   display: grid;
@@ -127,7 +127,7 @@
 }
 
 .file input:checked ~ .sheet {
-  --paper: #fffefa;
+  --paper: light-dark(#fffefa, #1d2b3a);
 
   z-index: calc(var(--count) + 1);
   translate: 0;
@@ -136,7 +136,7 @@
 
 @media screen {
   .file input:checked ~ .sheet {
-    filter: drop-shadow(0 3px 4px #172a431c);
+    filter: drop-shadow(0 3px 4px var(--shadow));
   }
 }
 
