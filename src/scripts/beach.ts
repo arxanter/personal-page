@@ -22,6 +22,7 @@ export function beach(
   night: number,
   ink: string,
   phase: Traffic,
+  trunks: Path2D,
 ) {
   ctx.save()
   ctx.lineCap = 'round'
@@ -29,7 +30,6 @@ export function beach(
 
   const { line, dot } = brush(ctx)
   const orange = '#c64420'
-  const daylight = smooth((0.55 - night) / 0.27)
 
   function person(
     x: number,
@@ -117,7 +117,7 @@ export function beach(
   // One visitor walks from the promenade to the high bar, then rides the bike.
   function workout(time: number) {
     if (time >= 40) return
-    ctx.globalAlpha = daylight * smooth(time / 2) * smooth((40 - time) / 2)
+    ctx.globalAlpha = smooth(time / 2) * smooth((40 - time) / 2)
     if (time < 5) {
       const progress = walk(time, 5) / 4
       person(94 + 26 * progress, 246 + 14 * progress, 1, 26 * progress, orange)
@@ -182,11 +182,11 @@ export function beach(
     }
   }
 
-  const dark = smooth((night - 0.66) / 0.16)
+  // Twilight changes who is on the beach, never the opacity of a person.
+  const nightWalks = night >= 0.76
   for (const group of strollingGroups(t, phase)) {
+    if (group.night !== nightWalks) continue
     const { dir, time, pair } = group
-    ctx.globalAlpha = group.night ? dark : 1 - dark
-    if (!ctx.globalAlpha) continue
     const path = group.night ? walk(time, 64) : walk(time, 35) + walk(time - 43, 45)
     const distance = path * (group.night ? 8.5 : 6.84)
     const x = dir > 0 ? distance - 24 : 504 - distance
@@ -202,8 +202,7 @@ export function beach(
   }
 
   // Two independent visits. One sunbather stretches out, the other stays seated.
-  ctx.globalAlpha = smooth((0.26 - night) / 0.24)
-  if (ctx.globalAlpha > 0) {
+  if (night < 0.26) {
     function visit(
       time: number,
       spot: number,
@@ -220,7 +219,10 @@ export function beach(
       const lie = sunbathe ? smooth((fromSeat - 5) / 2) - smooth((fromSeat - rest + 5) / 2) : 0
       const distance = 8 * (walk(time, arrive) + walk(fromSeat - rest - 1.5, 65))
       const x = start + dir * distance
-      const y = 245 + 19 * smooth((fromSeat + 6) / 6) - 19 * smooth((fromSeat - rest - 1.5) / 8)
+      // The visitor from the right turns onto the sand after passing the palm.
+      const turn = dir === 1 ? 6 : 4
+      const y =
+        245 + 19 * smooth((fromSeat + turn) / turn) - 19 * smooth((fromSeat - rest - 1.5) / 8)
       if (sunbathe && sit > 0) {
         ctx.fillStyle = '#d75d36'
         ctx.fillRect(spot - 10, 264, 20 * sit, 1.4)
@@ -230,11 +232,16 @@ export function beach(
     visit((t + 27) % 110, 178, 1, 29, '#c64420', true)
     visit((t + 39) % 125, 242, -1, 42, '#336e87', false)
   }
-  if (daylight > 0) {
-    workout((t + 7.5) % 68)
-    ctx.globalAlpha = daylight
+  // Reveal the static trunks through the traffic layer, including bike lights and leashes.
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.fillStyle = '#000'
+  ctx.fill(trunks)
+  ctx.globalCompositeOperation = 'source-over'
+  const sports = night < 0.55
+  if (sports) {
     volleyball(ctx, t + 3.57, ink)
+    workout((t + 7.5) % 68)
   }
   ctx.restore()
-  return daylight > 0
+  return sports
 }

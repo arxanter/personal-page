@@ -1,6 +1,7 @@
 import {
   architecture,
   equipment,
+  palmRim,
   promenade,
   bikeMarks,
   bikeSymbol,
@@ -27,9 +28,17 @@ export function GET() {
     row.chars += ch
     rows.set(attrs, row)
   }
-  const city = architecture()
+  function printRows() {
+    let text = ''
+    for (const [attrs, row] of rows) {
+      text += '<text ' + attrs + ' x="' + row.xs.join(' ') + '">' + row.chars + '</text>'
+    }
+    rows.clear()
+    return text
+  }
+  const { city, palms, skyOnly } = architecture()
   // Keep the static sun in the open sky so the building tint can sit behind the type.
-  disk(letter, 269, 62, 42, dayInk.terra)
+  disk(skyOnly(letter), 269, 43, 42, dayInk.terra)
   for (const glyph of city) letter(glyph.char, glyph.x, glyph.y, dayInk[glyph.tone])
   waves(letter, dayInk.ink, dayInk.terra, 269)
   let svg =
@@ -53,9 +62,9 @@ export function GET() {
     svg += `<path fill="none" stroke="${day}" stroke-width="${size}" stroke-dasharray="${dash?.join(' ') ?? 'none'}" d="${d}"/>`
   for (const x of bikeMarks)
     svg += `<g transform="translate(${x} 228)"><path d="M-7 0H7" stroke="${promenade[0].day}" stroke-width="8"/><path fill="none" stroke="#365767" stroke-width=".92" d="${bikeSymbol}"/></g>`
-  for (const [attrs, row] of rows) {
-    svg += '<text ' + attrs + ' x="' + row.xs.join(' ') + '">' + row.chars + '</text>'
-  }
+  svg += printRows()
+  for (const g of palms) letter(g.char, g.x, g.y, dayInk[g.tone])
+  svg += `<defs><g id="palms">${printRows()}</g></defs><use href="#palms" stroke="${palmRim.day}" stroke-width="${palmRim.width}" stroke-linejoin="round"/><use href="#palms"/>`
   for (const { stroke, size, d } of equipment) {
     svg += `<path fill="none" stroke="${stroke}" stroke-width="${size}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`
   }

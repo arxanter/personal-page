@@ -71,10 +71,12 @@ export function lightAt(minutes: number, { sunrise, sunset }: { sunrise: number;
   // Keep the crescent in the gap between the basilica and Torre Glòries.
   const afterSunset = minutes - (day < 0.5 ? sunset - 1440 : sunset)
   const lunar = Math.max(0, Math.min(1, afterSunset / (1440 - lightMinutes)))
-  const sunX = 60 + 365 * day
-  const sunY = 188 - 127 * Math.sin(Math.PI * day)
-  const moonX = 300 - 54 * lunar
-  const moonY = 143 - 84 * Math.sin(Math.PI * lunar)
+  // Rise quickly past the hills, then flatten the arc under the top of the sky.
+  const fromNoon = 2 * day - 1
+  const sunX = 84 + 310 * day
+  const sunY = 41 + 45 * fromNoon ** 2 + 60 * fromNoon ** 4
+  const moonX = 295 - 48 * lunar
+  const moonY = 37 + 82 * (2 * lunar - 1) ** 2
   return { night, dusk, sunX, sunY, moonX, moonY }
 }
 export type Light = ReturnType<typeof lightAt>

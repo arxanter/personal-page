@@ -25,6 +25,7 @@ export function hash(n: number) {
 }
 export type Tone =
   | 'haze'
+  | 'foothills'
   | 'ridge'
   | 'far'
   | 'block'
@@ -36,6 +37,8 @@ export type Tone =
   | 'glint'
   | 'glass'
   | 'terra'
+  | 'palm'
+  | 'bark'
   | 'sand'
   | 'foam'
 export const washes = {
@@ -44,9 +47,11 @@ export const washes = {
   glassLight: '#c5dfe6',
   glassShade: '#86afc5',
 }
+export const palmRim = { day: '#ebeae2', night: '#213851', width: 1.45 }
 type Wash = keyof typeof washes
 export interface Glyph {
   wash?: Wash
+  distant?: boolean
   x: number
   y: number
   char: string
@@ -57,9 +62,18 @@ export interface Glyph {
 export function architecture() {
   const cells = new Map<number, Glyph>()
   let wash: Wash | undefined
+  let distant = true
   function put(col: number, row: number, char: string, tone: Tone = 'ink', window = false) {
     if (col < 0 || col >= cols || row < 0) return
-    cells.set(row * cols + col, { x: (col + 0.5) * dx, y: row * dy, char, tone, window, wash })
+    cells.set(row * cols + col, {
+      x: (col + 0.5) * dx,
+      y: row * dy,
+      char,
+      tone,
+      window,
+      wash,
+      distant,
+    })
   }
   function stamp(x: number, y: number, text: string, tone: Tone = 'ink') {
     for (const ch of text) {
@@ -67,22 +81,34 @@ export function architecture() {
       x++
     }
   }
-  // Collserola ridge and the communications tower.
+  // Collserola. The foothills have a denser texture down to the rooftops.
+  const crest = [
+    34, 32, 28, 29, 26, 29, 27, 24, 27, 28, 32, 31, 33, 34, 32, 30, 32, 31, 30, 31, 27, 29, 29, 34,
+    33, 32, 33, 30, 28, 29, 32, 31, 34, 36, 34, 32, 33,
+  ]
   for (let x = 0; x < cols; x++) {
-    const ridge = 38 - 10 * Math.exp(-(((x - 24) / 19) ** 2)) - 5 * Math.sin(x * 0.082) ** 2
-    for (let y = Math.round(ridge + hash(x) * 1.8); y < 48; y++) {
-      put(x, y, hash(y * cols + x) > 0.65 ? '+' : '·', y > ridge + 4 ? 'ridge' : 'haze')
+    const position = (x / cols) * (crest.length - 1)
+    const i = Math.floor(position)
+    const ridge = crest[i] + (crest[i + 1] - crest[i]) * (position - i)
+    const top = Math.round(ridge + hash(x) - 0.5)
+    const foothills = 34 + 2.4 * Math.sin(x * 0.24) + 1.2 * Math.cos(x * 0.43)
+    for (let y = top; y < 48; y++) {
+      const near = y >= foothills
+      const dense = hash(y * cols + x) > (near ? 0.62 : 0.8)
+      put(x, y, dense || y === top ? '+' : '·', near ? 'foothills' : 'haze')
     }
   }
-  for (let y = 17; y < 39; y++) put(21, y, '|', y < 23 ? 'stone' : 'shadow')
-  stamp(19, 23, '[===]', 'stone')
-  stamp(19, 24, '[###]', 'shadow')
-  stamp(20, 25, '[=]', 'stone')
-  put(21, 16, '+', 'terra')
-  for (let k = 0; k < 8; k++) {
-    put(20 - Math.floor(k / 2), 26 + k, '/', 'ridge')
-    put(22 + Math.floor(k / 2), 26 + k, '\\', 'ridge')
-  }
+  // Torre de Collserola. A slim aerial above the stepped observation decks.
+  put(21, 17, '+', 'terra')
+  for (let y = 18; y < 22; y++) put(21, y, y === 20 ? '+' : '|', 'block')
+  stamp(20, 22, '_|_', 'block')
+  stamp(19, 23, '[===]', 'terrace')
+  stamp(19, 24, '|I:I|', 'block')
+  stamp(20, 25, '[=]', 'terrace')
+  // The rooftops occlude the bottom of the shaft.
+  for (let y = 26; y < 42; y++) put(21, y, '|', 'terrace')
+
+  distant = false
   function district(
     from: number,
     to: number,
@@ -228,19 +254,85 @@ export function architecture() {
     put(x, 61, x % 4 ? '~' : '=', 'foam')
   }
 
-  function palm(x: number, y: number) {
-    for (let row = y; row < 54; row++) put(x + Math.floor((row - y) / 6), row, '|')
-    stamp(x - 3, y - 2, '_\\ | /_')
-    stamp(x - 4, y - 1, '_\\\\|#|//_')
-    stamp(x - 4, y, '/--/#\\--\\')
-    stamp(x - 3, y + 1, '/ / | \\')
-    stamp(x - 1, 54, '_||_', 'shadow')
+  // The leaves use the same type as the city, with tighter spacing along each frond.
+  const palms: Glyph[] = []
+  function palm(x: number, sand: number, height: number, lean: number) {
+    const top = sand - height
+    const scale = height / 62
+    function mark(px: number, py: number, char: string, tone: Tone) {
+      // The window layer sits above the palms. Keep the facade but switch off hidden lights.
+      for (let row = Math.ceil((py - 3.8) / dy); row <= (py + 3.8) / dy; row++) {
+        for (let col = Math.ceil((px - 2.8) / dx - 0.5); col <= (px + 2.8) / dx - 0.5; col++) {
+          const behind = cells.get(row * cols + col)
+          if (behind) behind.window = false
+        }
+      }
+      palms.push({ x: px, y: py, char, tone, window: false })
+    }
+    for (let d = 2; d < height; d += 4) {
+      const cx = x + lean * Math.sin(((d / height) * Math.PI) / 2)
+      const tone = top + d < 233 ? 'bark' : 'shadow'
+      mark(cx - 0.8, top + d, '|', tone)
+      mark(cx + 0.8, top + d, '|', tone)
+      if (d % 8 === 2) mark(cx, top + d, '-', tone)
+    }
+    for (let i = -2; i <= 2; i++) mark(x + lean + i * 3, sand - 1, i ? '_' : '=', 'sand')
+    function frond(...marks: [number, number, string][]) {
+      for (const dir of [-1, 1]) {
+        const falling = dir > 0 ? '\\' : '/'
+        const rising = dir > 0 ? '/' : '\\'
+        for (const [u, v, char] of marks) {
+          const leaf = char === '/' ? rising : char === '\\' ? falling : char
+          const px = x + dir * u * scale
+          const py = top + (v + (dir * u) / 12) * scale
+          mark(px, py, leaf, 'palm')
+          if (char === '=') mark(px + dir, py + 1.5 * scale, falling, 'palm')
+          else if (char === '/' || char === '\\') mark(px + dir * 1.3 * scale, py, leaf, 'palm')
+        }
+      }
+    }
+    frond([1, -3, '|'], [2, -6, '/'], [3, -9, '/'], [5, -12, '/'], [8, -14, '-'])
+    frond(
+      [4, -3, '/'],
+      [6, -5, '/'],
+      [8, -7, '/'],
+      [10, -8, '='],
+      [13, -9, '='],
+      [16, -9, '-'],
+      [19, -8, '·'],
+    )
+    frond(
+      [4, -1, '='],
+      [7, -2, '='],
+      [10, -3, '='],
+      [13, -3, '='],
+      [16, -2, '='],
+      [19, 0, '\\'],
+      [21, 3, '\\'],
+    )
+    frond([3, 1, '='], [6, 1, '='], [9, 2, '='], [12, 4, '\\'], [14, 7, '\\'], [15, 10, '|'])
+    frond([2, 3, '\\'], [4, 5, '\\'], [6, 8, '\\'], [7, 11, '|'], [7, 14, '|'])
+    mark(x, top, '#', 'palm')
   }
-  palm(14, 42)
-  palm(27, 46)
-  palm(84, 44)
-  palm(130, 43)
-  return Array.from(cells.values())
+  palm(26, 257, 64, -5)
+  palm(68, 252, 49, 5)
+  palm(263, 255, 58, -5)
+  palm(458, 257, 55, 5)
+  // A sky glyph can straddle four cells. Skip it whole if any of them contains
+  // a mountain, mast or building, keeping the type intact along the horizon.
+  const occupied = new Uint8Array(cols * 49)
+  for (const index of cells.keys()) {
+    if (index < occupied.length) occupied[index] = 1
+  }
+  function skyOnly(draw: Letter): Letter {
+    return (ch, x, y, color, opacity) => {
+      const col = Math.max(0, Math.min(cols - 2, Math.floor(x / dx - 0.5)))
+      const i = Math.floor(y / dy) * cols + col
+      if (occupied[i] || occupied[i + 1] || occupied[i + cols] || occupied[i + cols + 1]) return
+      draw(ch, x, y, color, opacity)
+    }
+  }
+  return { city: Array.from(cells.values()), palms, skyOnly }
 }
 
 // Day and night inks for paths shared with the static SVG.
@@ -284,6 +376,7 @@ export const equipment = [
 
 export const dayInk: Record<Tone, string> = {
   haze: '#c1ced1',
+  foothills: '#9db1c1',
   ridge: '#9db1c1',
   far: '#a8b7c1',
   block: '#718ba0',
@@ -295,11 +388,14 @@ export const dayInk: Record<Tone, string> = {
   glass: '#346c86',
   glint: '#9db1c1',
   terra: '#d74b20',
+  palm: '#567d7f',
+  bark: '#46647a',
   sand: '#cb9863',
   foam: '#9d8365',
 }
 export const nightInk: Record<Tone, string> = {
-  haze: '#48597a',
+  haze: '#485f82',
+  foothills: '#5d7697',
   ridge: '#334561',
   far: '#667999',
   block: '#6483a9',
@@ -311,6 +407,8 @@ export const nightInk: Record<Tone, string> = {
   glass: '#61b1c2',
   glint: '#42739a',
   terra: '#ff9671',
+  palm: '#779ba5',
+  bark: '#8faac0',
   sand: '#d99363',
   foam: '#677996',
 }

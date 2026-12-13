@@ -8,6 +8,7 @@ import {
   birdTop,
   birdHeight,
   equipment,
+  palmRim,
   promenade,
   bikeMarks,
   bikeSymbol,
@@ -75,7 +76,14 @@ export function panorama({ skyline: base, movement: fx, lights, beach: sport, bi
   const paving = promenade.map((item) => ({ ...item, path: new Path2D(item.d) }))
   const stencil = new Path2D(bikeSymbol)
   const fixtures = equipment.map((item) => ({ ...item, path: new Path2D(item.d) }))
-  const glyphs = architecture()
+  const { city: glyphs, palms, skyOnly } = architecture()
+  // The paired vertical strokes leave a narrow gap. Cover that too when
+  // masking the promenade, so a moving jersey cannot show through the trunk.
+  const trunks = new Path2D()
+  for (const g of palms) {
+    if (g.char === '|' && (g.tone === 'bark' || g.tone === 'shadow') && g.y >= beachTop - 2)
+      trunks.rect(g.x - 0.85, g.y - 2, 1.7, 4)
+  }
   const windows = glyphs
     .filter((g) => g.window)
     .map(({ x, y }, i) => ({
@@ -95,8 +103,7 @@ export function panorama({ skyline: base, movement: fx, lights, beach: sport, bi
     return { path, color }
   })
   for (const g of glyphs) {
-    if (g.y < 232 && g.tone !== 'haze' && g.tone !== 'ridge')
-      silhouette.rect(g.x - dx / 2, g.y - dy / 2, dx, dy)
+    if (g.y < 232 && !g.distant) silhouette.rect(g.x - dx / 2, g.y - dy / 2, dx, dy)
   }
   let night = 0,
     strength = 0,
@@ -110,6 +117,7 @@ export function panorama({ skyline: base, movement: fx, lights, beach: sport, bi
     base.fillText(ch, x, y)
   }
 
+  const skyLetter = skyOnly(letter)
   // This layer is invalidated only by a time change or resize.
   function paint(light: Light) {
     prepareTextures()
@@ -154,16 +162,12 @@ export function panorama({ skyline: base, movement: fx, lights, beach: sport, bi
     }
     if (night > 0) {
       for (let i = 0; i < 96; i++) {
-        letter(
-          i % 8 === 0 ? '+' : '·',
-          hash(i + 241) * width,
-          hash(i + 975) * 170,
-          '#fff6d5',
-          night * (0.4 + hash(i) * 0.6),
-        )
+        const x = hash(i + 241) * width
+        const y = hash(i + 975) * 170
+        skyLetter(i % 8 === 0 ? '+' : '·', x, y, '#fff6d5', night * (0.4 + hash(i) * 0.6))
       }
     }
-    const celestial: Letter = (ch, x, y, color) => letter(ch, x, y, color, strength)
+    const celestial: Letter = (ch, x, y, color) => skyLetter(ch, x, y, color, strength)
     if (night < 0.5) disk(celestial, sunX, sunY, 46, tint('#e95324', '#fcfaf5', night))
     else disk(celestial, moonX, moonY, 29, '#ffe5a0', true)
     base.restore()
@@ -204,10 +208,20 @@ export function panorama({ skyline: base, movement: fx, lights, beach: sport, bi
       base.restore()
     }
     base.restore()
-    for (const g of glyphs) letter(g.char, g.x, g.y, colors[g.tone])
+    const ridgeOpacity = 1 - 0.35 * dusk
+    for (const g of glyphs) {
+      letter(g.char, g.x, g.y, colors[g.tone], g.tone === 'haze' ? ridgeOpacity : 1)
+    }
     base.save()
-    base.globalAlpha = 1 - night * 0.36
+    // Stroke all characters first so the outlines never cross the leaves.
     base.lineJoin = 'round'
+    base.lineWidth = palmRim.width
+    base.strokeStyle = tint(palmRim.day, palmRim.night, night ** 3)
+    for (const g of palms) {
+      if (g.tone === 'palm' || g.tone === 'bark') base.strokeText(g.char, g.x, g.y)
+    }
+    for (const g of palms) letter(g.char, g.x, g.y, colors[g.tone])
+    base.globalAlpha = 1 - night * 0.36
     base.lineCap = 'round'
     for (const { path, stroke, size } of fixtures) {
       base.strokeStyle = stroke
@@ -312,7 +326,7 @@ export function panorama({ skyline: base, movement: fx, lights, beach: sport, bi
     if (!showBeach) return flying
     sport.clearRect(0, beachTop, width, shoreline - beachTop)
     const cycling = ride(t + phase.ride, night)
-    return beach(sport, t, night, foreground, phase) || cycling || flying
+    return beach(sport, t, night, foreground, phase, trunks) || cycling || flying
   }
   return { paint, illuminate, animate, animateFast }
 }

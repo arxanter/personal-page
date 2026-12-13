@@ -91,6 +91,10 @@ test('swimmers give way to anglers while bikes and waves keep moving after sunse
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-12T11:00:10Z'))
+  await page.addInitScript(() => {
+    // Keep a walker near the centre of the promenade while scrubbing the clock.
+    Math.random = () => 0.1
+  })
   await page.goto('/')
   await page.locator('#scene[data-ready]').waitFor()
   const overlay = page.locator('#movement')
@@ -102,7 +106,7 @@ test('swimmers give way to anglers while bikes and waves keep moving after sunse
       const band = ctx.getImageData(0, top, canvas.width, canvas.height - top)
       return band.data.some((value, i) => i % 4 === 3 && value > 0)
     })
-  // The two groups live on different layers. Sample in local drawing coordinates.
+  // Sample opaque, dark pixels on each layer so faded silhouettes fail the test.
   const shore = () =>
     page.evaluate(() => {
       function hasInk(id: string, x: number, y: number, w: number, h: number) {
@@ -116,14 +120,32 @@ test('swimmers give way to anglers while bikes and waves keep moving after sunse
       }
       return {
         bathers: hasInk('#movement', 338, 289, 34, 15),
+        seated: hasInk('#beach', 168, 250, 20, 17),
+        players: hasInk('#beach', 298, 246, 52, 26),
+        walker: hasInk('#beach', 190, 228, 9, 17),
         angler: hasInk('#skyline', 56, 260, 12, 16),
       }
     })
-  await expect.poll(shore).toEqual({ bathers: true, angler: false })
+  const day = { bathers: true, seated: true, players: true, walker: true, angler: false }
+  const twilight = { ...day, bathers: false, seated: false }
+  const late = { ...twilight, players: false, angler: true }
+  await expect.poll(shore).toEqual(day)
   await expect.poll(beachVisible).toBe(true)
-  await page.getByRole('slider').fill('0')
+  const slider = page.getByRole('slider')
+  // Barcelona on this date has sunrise at 08:08 and sunset at 17:22.
+  for (const [minute, expected] of [
+    [485, twilight],
+    [465, late],
+    [1028, day],
+    [1047, twilight],
+    [1065, late],
+  ] as const) {
+    await slider.fill(String(minute))
+    await expect.poll(shore).toEqual(expected)
+  }
+  await slider.fill('0')
   await expect.poll(beachVisible).toBe(false)
-  await expect.poll(shore).toEqual({ bathers: false, angler: true })
+  await expect.poll(shore).toEqual({ ...late, walker: false })
   const lights = await page.locator('#beach').evaluate((canvas: HTMLCanvasElement) => {
     const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
     let rear = false,
@@ -149,6 +171,31 @@ test('swimmers give way to anglers while bikes and waves keep moving after sunse
   await page.getByRole('button', { name: 'Play animation' }).click()
   await expect.poll(water).not.toBe(before)
   await expect.poll(beachVisible).toBe(false)
+})
+
+test('a cyclist and walker pass behind the same palm', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-13T11:00:00Z'))
+  await page.addInitScript(() => {
+    // Start the westbound group and walker at the third trunk in the paused frame.
+    const seed = [0.2, 0.8333, 0.1, 0.1089, 0.1]
+    Math.random = () => seed.shift() ?? 0.1
+  })
+  await page.goto('/')
+  await page.locator('#scene[data-ready]').waitFor()
+  const crossing = await page.locator('#beach').evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!
+    const m = ctx.getTransform()
+    function occupied(x: number, y: number, w: number, h: number) {
+      const pixels = ctx.getImageData(x * m.a, y * m.d + m.f, w * m.a, h * m.d).data
+      return pixels.some((value, i) => i % 4 === 3 && value > 100)
+    }
+    return {
+      wheels: occupied(251, 221, 6, 8) && occupied(262, 221, 6, 8),
+      walker: occupied(254, 233, 3, 10) || occupied(260, 233, 3, 10),
+      overTrunk: occupied(259, 221, 1, 7) || occupied(258, 233, 1, 9),
+    }
+  })
+  expect(crossing).toEqual({ wheels: true, walker: true, overTrunk: false })
 })
 
 test('daytime workout moves from the bar to the bike while the court is active', async ({

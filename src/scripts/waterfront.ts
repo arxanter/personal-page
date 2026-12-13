@@ -7,15 +7,19 @@ const anglers = [
   { x: 244, y: shoreline - 10, dir: -1, shirt: '#216480' },
 ]
 const navy = '#152e49'
+const fishingAt = 0.68
+
+function lanternLight(night: number) {
+  return smooth((night - fishingAt) / (1 - fishingAt))
+}
 
 // Chairs, lanterns and beach rod holders only need painting when the light changes.
 export function fishing(ctx: CanvasRenderingContext2D, night: number) {
-  const opacity = smooth((night - 0.68) / 0.31)
-  if (!opacity) return
+  if (night < fishingAt) return
   const { line, dot } = brush(ctx)
+  const light = lanternLight(night)
   ctx.save()
   ctx.lineCap = ctx.lineJoin = 'round'
-  ctx.globalAlpha = opacity
   for (const { x, y, dir, shirt } of anglers) {
     ctx.save()
     ctx.translate(x, y)
@@ -26,7 +30,9 @@ export function fishing(ctx: CanvasRenderingContext2D, night: number) {
     glow.addColorStop(0.46, '#ffcf7485')
     glow.addColorStop(1, '#ffcf7400')
     ctx.fillStyle = glow
+    ctx.globalAlpha = light
     ctx.fillRect(-4, -14, 24, 24)
+    ctx.globalAlpha = 1
     line('#506781', 1.25, -5, -10, -3, -5, 4, 0)
     line('#506781', 1.25, -4, 0, 3, -5)
     line(navy, 1.65, -3.6, -5, 3, -5)
@@ -57,26 +63,24 @@ export function fishing(ctx: CanvasRenderingContext2D, night: number) {
 }
 
 export function seaLife(ctx: CanvasRenderingContext2D, t: number, night: number) {
-  const sun = smooth((0.27 - night) / 0.22)
-  const dark = smooth((night - 0.68) / 0.31)
-  if (!sun && !dark) return
+  const light = lanternLight(night)
+  if (night >= 0.27 && !light) return
   const { line, dot } = brush(ctx)
   ctx.save()
   ctx.lineCap = ctx.lineJoin = 'round'
-  if (dark) {
+  if (light) {
     for (const { x, y, dir } of anglers) {
       const phase = t * 1.6 + x
-      ctx.globalAlpha = dark * (0.8 + 0.16 * Math.sin(phase))
+      ctx.globalAlpha = light * (0.8 + 0.16 * Math.sin(phase))
       dot(x + 9 * dir, y - 2.5, 1.05, '#fffcdc')
       for (let i = 0; i < 4; i++) {
         const drift = 3 * Math.sin(phase + i * 0.87)
-        ctx.globalAlpha = dark * (0.5 + 0.34 * Math.cos(phase + i))
+        ctx.globalAlpha = light * (0.5 + 0.34 * Math.cos(phase + i))
         ctx.fillStyle = '#ed9b27'
         ctx.fillRect(x + 9 * dir + drift - 3, shoreline + 3 + 4 * i + drift * 0.22, 7 - i, 1.1)
       }
     }
   } else {
-    ctx.globalAlpha = sun
     // Two bathers tread water close to the surf.
     for (const side of [-1, 1]) {
       const phase = t * 1.65 + side * 2
