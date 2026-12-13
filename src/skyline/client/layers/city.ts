@@ -10,6 +10,7 @@ import {
   width,
   height,
   skyMargin,
+  skyOutline,
   shoreline,
 } from '../../scene/geometry'
 import { palmRim, washes, dayInk, nightInk, type Letter, type Tone } from '../../scene/palette'
@@ -23,6 +24,7 @@ export function cityLayer(
   { city: glyphs, palms, skyOnly }: Architecture,
 ) {
   const paving = promenade.map((item) => ({ ...item, path: new Path2D(item.d) }))
+  const skyClip = new Path2D(skyOutline)
   const courtLines = new Path2D(court.d)
   // Mask celestial bodies at the edges of the printed buildings.
   const silhouette = new Path2D()
@@ -56,14 +58,7 @@ export function cityLayer(
     font(base)
     base.clearRect(0, -skyMargin, width, height)
     base.save()
-    base.beginPath()
-    base.moveTo(0, 230)
-    base.lineTo(0, 162)
-    base.bezierCurveTo(0, 52, 119, -11, 240, -11)
-    base.bezierCurveTo(361, -11, 480, 52, 480, 162)
-    base.lineTo(480, 230)
-    base.closePath()
-    base.clip()
+    base.clip(skyClip)
     const sky = base.createLinearGradient(0, 0, 0, 230)
     sky.addColorStop(0, tint('#fcfaf5', '#0f2040', night))
     sky.addColorStop(0.63, tint('#fcfaf5', '#243d68', night))

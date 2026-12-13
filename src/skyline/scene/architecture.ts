@@ -36,14 +36,17 @@ export function architecture() {
   }
   // Collserola. The foothills have a denser texture down to the rooftops.
   const crest = [
-    33, 32, 34, 36, 34, 33, 31, 32, 28, 27, 24, 27, 26, 28, 27, 30, 29, 31, 30, 31, 32, 30, 32, 34,
+    33, 32, 34, 36, 34, 33, 31, 29, 26, 28, 25, 24, 29, 31, 28, 27, 30, 31, 30, 31, 32, 30, 32, 34,
     33, 32, 30, 29, 32, 34, 33, 30, 31, 29, 28, 32, 34,
   ]
-  for (let x = 0; x < cols; x++) {
+  function ridgeTop(x: number) {
     const position = (x / cols) * (crest.length - 1)
     const i = Math.floor(position)
     const ridge = crest[i] + (crest[i + 1] - crest[i]) * (position - i)
-    const top = Math.round(ridge + hash(x) - 0.5)
+    return Math.round(ridge + hash(x) - 0.5)
+  }
+  for (let x = 0; x < cols; x++) {
+    const top = ridgeTop(x)
     const foothills = 34 + 2.4 * Math.sin(x * 0.24) + 1.2 * Math.cos(x * 0.43)
     for (let y = top; y < 48; y++) {
       const near = y >= foothills
@@ -51,15 +54,17 @@ export function architecture() {
       put(x, y, dense || y === top ? '+' : '·', near ? 'foothills' : 'haze')
     }
   }
-  // Torre de Collserola. A slim aerial above the stepped observation decks.
-  put(collserola, 17, '+', 'terra')
-  for (let y = 18; y < 22; y++) put(collserola, y, y === 20 ? '+' : '|', 'block')
-  stamp(collserola - 1, 22, '_|_', 'block')
-  stamp(collserola - 2, 23, '[===]', 'terrace')
-  stamp(collserola - 2, 24, '|I:I|', 'block')
-  stamp(collserola - 1, 25, '[=]', 'terrace')
-  // The rooftops occlude the bottom of the shaft.
-  for (let y = 26; y < 42; y++) put(collserola, y, '|', 'terrace')
+  // Torre de Collserola sits on Turó de la Vilana, behind the rooftops.
+  const towerBase = ridgeTop(collserola) + 1
+  const aerial = towerBase - 11
+  put(collserola, aerial, '+', 'terra')
+  put(collserola, aerial + 1, '|', 'block')
+  put(collserola, aerial + 2, '|', 'block')
+  stamp(collserola - 1, aerial + 3, '[=]', 'block')
+  stamp(collserola - 1, aerial + 4, '|#|', 'terrace')
+  stamp(collserola - 1, aerial + 5, '[=]', 'block')
+  for (let y = aerial + 6; y < towerBase; y++) put(collserola, y, '|', 'terrace')
+  stamp(collserola - 1, towerBase, '─┴─', 'foothills')
 
   distant = false
   function district(

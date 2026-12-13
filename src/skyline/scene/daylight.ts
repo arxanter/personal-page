@@ -74,9 +74,12 @@ export function lightAt(minutes: number, { sunrise, sunset }: { sunrise: number;
   const fromNoon = 2 * day - 1
   const sunX = 86 + 284 * day
   const sunY = 41 + 45 * fromNoon ** 2 + 60 * fromNoon ** 4
-  // Rise behind the ridge, cross high above the aerial, then sink behind the hills.
-  const moonX = 189 - 87 * smooth((lunar - 0.16) / 0.68)
-  const moonY = 36 + 133 * (1 - Math.sin(Math.PI * lunar)) ** 1.15
+  // Keep the rise and set oblique. Cross the aerial before reaching the apex,
+  // then descend behind the outer spires of the Sagrada Família.
+  const orbit = lunar + 0.08 * Math.sin(Math.PI * lunar) ** 2
+  const angle = Math.PI * orbit
+  const moonX = 66 + 100 * orbit + 10 * Math.sin(2 * angle) + 72 * smooth((orbit - 0.24) / 0.31)
+  const moonY = 26 + 143 * (1 - Math.sin(angle)) ** 1.05
   return { night, dusk, sunX, sunY, moonX, moonY }
 }
 export type Light = ReturnType<typeof lightAt>

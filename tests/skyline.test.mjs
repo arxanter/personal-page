@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { architecture } from '../src/skyline/scene/architecture.ts'
 import { barcelonaTime, lightAt } from '../src/skyline/scene/daylight.ts'
-import { dx, dy, moonRadius } from '../src/skyline/scene/geometry.ts'
+import { dx, dy, landmarks, moonRadius } from '../src/skyline/scene/geometry.ts'
 import { disk } from '../src/skyline/scene/sky.ts'
 
 await test('window lights preserve round and square panes and leave sloping roofs dark', () => {
@@ -47,9 +47,15 @@ await test('the crescent rises behind the hills and clears the TV tower', () => 
   for (const date of ['2026-06-21', '2026-12-21']) {
     const day = barcelonaTime(new Date(date + 'T12:00Z'))
     const duration = 1440 - day.sunset + day.sunrise
+    let peak = { moonX: 0, moonY: Infinity }
+    let previous = lightAt(day.sunset, day)
     for (let elapsed = 0; elapsed < duration; elapsed++) {
       const minute = (day.sunset + elapsed) % 1440
-      const { moonX, moonY } = lightAt(minute, day)
+      const current = lightAt(minute, day)
+      const { moonX, moonY } = current
+      if (moonY < peak.moonY) peak = current
+      if (elapsed > 0) assert.ok(moonX > previous.moonX)
+      previous = current
       for (const mast of tower) {
         assert.ok(Math.hypot(mast.x - moonX, mast.y - moonY) > moonRadius + dy)
       }
@@ -64,8 +70,9 @@ await test('the crescent rises behind the hills and clears the TV tower', () => 
       )
       const phase = Math.min(elapsed, duration - elapsed) / duration
       if (phase < 0.005) assert.equal(visible, 0)
-      else if (phase > 0.2) assert.equal(visible, total)
-      else if (phase > 0.08 && phase < 0.13) assert.ok(visible > 0 && visible < total)
+      else if (elapsed > 0.2 * duration && elapsed < 0.74 * duration) assert.equal(visible, total)
+      else if (phase > 0.09 && phase < 0.11) assert.ok(visible > 0 && visible < total)
     }
+    assert.ok(peak.moonX - moonRadius > (landmarks.collserola + 3) * dx)
   }
 })

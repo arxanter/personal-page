@@ -2,12 +2,14 @@
 export const width = 480,
   skyMargin = 16,
   height = 342 + skyMargin
+// Shared by the sky gradient and the moving silhouettes above it.
+export const skyOutline = 'M0 230V162C0 52 119 -11 240 -11S480 52 480 162V230Z'
 export const cols = 144
 export const dx = width / cols,
   dy = 4.6
 // Landmark columns are shared by the skyline and its reflections.
 export const landmarks = { sail: 17, collserola: 44, sagrada: 82, glories: 118 } as const
-export const moonRadius = 26
+export const moonRadius = 24
 export const shoreline = 283
 // The far lane riders overlap the lowest row of windows.
 export const beachTop = 212
@@ -17,11 +19,12 @@ export const birdHeight = 54
 export const waterTop = shoreline - 18
 export const lightTop = 80
 export const lightHeight = 215 - lightTop
+export const birdStrip = { id: 'birds', top: birdTop, size: birdHeight } as const
 export const layers = [
   { id: 'skyline', top: -skyMargin, size: height },
   { id: 'lights', top: lightTop, size: lightHeight },
   { id: 'movement', top: waterTop, size: height - skyMargin - waterTop },
-  { id: 'birds', top: birdTop, size: birdHeight },
+  birdStrip,
   { id: 'beach', top: beachTop, size: shoreline - beachTop },
 ] as const
 export function hash(n: number) {

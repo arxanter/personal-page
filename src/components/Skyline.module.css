@@ -48,6 +48,13 @@
   overflow: hidden;
 }
 
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: url('#sky-dome');
+}
+
 /* A small, composited sprite crosses the sky independently of the canvas tick. */
 .flight {
   position: absolute;
@@ -66,30 +73,37 @@
   animation-play-state: running;
 }
 
-/* Climb from the left, then level out above the basilica before the dome curves down. */
+/* Keep the sprite opaque while the sky outline clips the nose, wings and trail. */
 @keyframes flyover {
-  0%,
-  4% {
-    transform: translate(65%, 325%) rotate(-22deg) scaleX(-1);
+  0% {
+    transform: translate(-32%, 450%) rotate(-17deg) scaleX(-1);
     opacity: 0;
   }
 
-  5.5%,
-  13.5% {
+  1%,
+  20.5% {
     opacity: 1;
   }
 
+  4% {
+    transform: translate(65%, 325%) rotate(-24deg) scaleX(-1);
+  }
+
   8% {
-    transform: translate(157%, 179%) rotate(-18deg) scaleX(-1);
+    transform: translate(157%, 145%) rotate(-16deg) scaleX(-1);
   }
 
   12% {
-    transform: translate(250%, 75%) rotate(-10deg) scaleX(-1);
+    transform: translate(250%, 75%) rotate(-7deg) scaleX(-1);
   }
 
-  15%,
-  100% {
+  15% {
     transform: translate(317%, 58%) rotate(-2deg) scaleX(-1);
+  }
+
+  21%,
+  100% {
+    transform: translate(455%, 58%) rotate(0deg) scaleX(-1);
     opacity: 0;
   }
 }

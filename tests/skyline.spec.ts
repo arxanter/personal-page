@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { architecture } from '../src/skyline/scene/architecture'
-import { cols, dx, dy, landmarks, skyMargin, width } from '../src/skyline/scene/geometry'
+import { cols, dx, dy, skyMargin, skyOutline, width } from '../src/skyline/scene/geometry'
 
 test.use({ timezoneId: 'America/New_York' })
 
@@ -38,7 +38,15 @@ test('the plane climbs from the left and clears the skyline with its trail', asy
 
   const result = await page.locator('#flight').evaluate(
     (plane: SVGSVGElement, grid) => {
-      const scene = plane.parentElement!.getBoundingClientRect()
+      const sky = plane.parentElement!
+      if (
+        !sky.contains(document.getElementById('birds')) ||
+        !getComputedStyle(sky).clipPath.includes('sky-dome')
+      )
+        throw new Error('The plane and birds must share the sky clip')
+      const outline = new Path2D(grid.skyOutline)
+      const context = document.createElement('canvas').getContext('2d')!
+      const scene = sky.getBoundingClientRect()
       const scale = scene.width / grid.width
       const animation = plane.getAnimations()[0]
       const duration = Number(animation.effect!.getTiming().duration)
@@ -47,7 +55,8 @@ test('the plane climbs from the left and clears the skyline with its trail', asy
         clearance = Infinity
       for (let ms = 0; ms < duration; ms += 80) {
         animation.currentTime = ms
-        if (Number(getComputedStyle(plane).opacity) === 0) continue
+        const opacity = Number(getComputedStyle(plane).opacity)
+        if (opacity === 0) continue
         const matrix = plane.getScreenCTM()!
         const cabin = (matrix.e - scene.left) / scale
         if (cabin <= last || matrix.a >= 0)
@@ -57,17 +66,20 @@ test('the plane climbs from the left and clears the skyline with its trail', asy
         // Sample the lower edges of the wings and the narrower contrail in SVG units.
         for (let x = -15; x <= 69; x++) {
           const p = new DOMPoint(x, x <= 14 ? 11 : 3).matrixTransform(matrix)
-          const column = Math.floor((p.x - scene.left) / scale / grid.dx)
+          const px = (p.x - scene.left) / scale
+          const column = Math.floor(px / grid.dx)
           const y = (p.y - scene.top) / scale - grid.skyMargin
+          if (cabin > grid.width / 2 && opacity < 1 && context.isPointInPath(outline, px, y))
+            throw new Error('The trail must clear the sky before the animation resets')
           clearance = Math.min(clearance, (grid.roof[column] ?? Infinity) - y)
         }
       }
       return { first, last, clearance }
     },
-    { roof, width, dx, skyMargin },
+    { roof, width, dx, skyMargin, skyOutline },
   )
   expect(result.first).toBeLessThan(width / 3)
-  expect(result.last).toBeGreaterThan(landmarks.sagrada * dx)
+  expect(result.last).toBeGreaterThan(width * 0.9)
   expect(result.clearance).toBeGreaterThan(0)
 })
 

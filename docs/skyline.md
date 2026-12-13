@@ -36,7 +36,7 @@ node scripts/measure-skyline.mjs
 npm run test:e2e -- --browser=all tests/skyline.spec.ts
 ```
 
-The flight test samples the SVG wings and contrail against the height of each column in the city. The moon test checks that the ridge masks the rising and setting crescent while the TV tower stays clear throughout both solstice nights.
+The canvas gradient and the SVG clip for the birds, plane and trail share the same sky outline. The flight test samples the SVG wings and contrail against the height of each column in the city. The moon test checks that the ridge masks the rising and setting crescent while the TV tower stays clear throughout both solstice nights.
 
 The Chromium benchmark fixes the clock and starting traffic. It samples playback, a quiet night, expansion, a short window and offscreen suspension. For production comparisons, build and preview the site, then pass the preview URL as the first argument to the script. Use the same device and browser for both builds.
 

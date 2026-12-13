@@ -1,7 +1,21 @@
 ---
-import { width, height, skyMargin, layers } from '../skyline/scene/geometry'
+import { width, height, skyMargin, skyOutline, layers, birdStrip } from '../skyline/scene/geometry'
 
 import styles from './Skyline.module.css'
+
+function canvasProps({ id, top, size }: (typeof layers)[number]) {
+  return {
+    id,
+    'aria-hidden': 'true' as const,
+    width: width * 2,
+    height: size * 2,
+    style: {
+      top: ((skyMargin + top) * 100) / height + '%',
+      height: (size * 100) / height + '%',
+    },
+    hidden: true,
+  }
+}
 ---
 
 <figure class={styles.panorama} id="panorama" aria-label="Barcelona in type">
@@ -22,57 +36,62 @@ import styles from './Skyline.module.css'
         }
       </script>
       <div id="still" class={styles.still} style="background-image: url(/skyline.svg)"></div>
-      {layers.map(({ id, top, size }) => (
-        <canvas
-          id={id}
-          aria-hidden="true"
-          width={width * 2}
-          height={size * 2}
-          style={{
-            top: ((skyMargin + top) * 100) / height + '%',
-            height: (size * 100) / height + '%',
-          }}
-          hidden
-        ></canvas>
-      ))}
-      <svg
-        class={styles.flight}
-        id="flight"
-        viewBox="-16 -12 96 24"
-        aria-hidden="true"
-        font-family="Menlo,monospace"
-        font-size="6"
-        font-weight="bold"
-        dominant-baseline="central"
-      >
-        <text x="14 18 22 26 30 34 39 44 50 57 65" y="0" fill="currentColor" opacity=".42">
-          ----·······
-        </text>
+      {layers
+        .filter((layer) => layer !== birdStrip)
+        .map((layer) => (
+          <canvas {...canvasProps(layer)}></canvas>
+        ))}
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
         <defs>
-          <g id="airframe" text-anchor="middle" stroke-linejoin="round">
-            <text x="-7" y="0" transform="scale(1.42 .78)">
-              ●
-            </text>
-            <text x="-8 -5.2 -2.4 .4 3.2 6" y="0" transform="scale(1 .45)">
-              ██████
-            </text>
-            <text x="10.1" y="-2.2" transform="skewX(-31) scale(.75 .97)">
-              █
-            </text>
-            <text x="-3.2" y="-3.25" transform="skewX(-37) scale(.84 1.07)">
-              █
-            </text>
-            <text x="-3.2" y="3.3" transform="skewX(37) scale(.84 1.27)">
-              █
-            </text>
-          </g>
+          <clipPath id="sky-dome" clipPathUnits="objectBoundingBox">
+            <path
+              d={skyOutline}
+              transform={`scale(${1 / width} ${1 / height}) translate(0 ${skyMargin})`}
+            />
+          </clipPath>
         </defs>
-        <use href="#airframe" fill="#fcfaf5" stroke="#fcfaf5" stroke-width="2.4" />
-        <use href="#airframe" fill="#142d4b" stroke="#142d4b" stroke-width=".48" />
-        <text x="-11 -7 -4 -1 2 5" font-size="3.3" y="0" fill="#fcfaf5">
-          -·····
-        </text>
       </svg>
+      <div class={styles.sky}>
+        <canvas {...canvasProps(birdStrip)}></canvas>
+        <svg
+          class={styles.flight}
+          id="flight"
+          viewBox="-16 -12 96 24"
+          aria-hidden="true"
+          font-family="Menlo,monospace"
+          font-size="6"
+          font-weight="bold"
+          dominant-baseline="central"
+        >
+          <text x="14 18 22 26 30 34 39 44 50 57 65" y="0" fill="currentColor" opacity=".42">
+            ----·······
+          </text>
+          <defs>
+            <g id="airframe" text-anchor="middle" stroke-linejoin="round">
+              <text x="-7" y="0" transform="scale(1.42 .78)">
+                ●
+              </text>
+              <text x="-8 -5.2 -2.4 .4 3.2 6" y="0" transform="scale(1 .45)">
+                ██████
+              </text>
+              <text x="10.1" y="-2.2" transform="skewX(-31) scale(.75 .97)">
+                █
+              </text>
+              <text x="-3.2" y="-3.25" transform="skewX(-37) scale(.84 1.07)">
+                █
+              </text>
+              <text x="-3.2" y="3.3" transform="skewX(37) scale(.84 1.27)">
+                █
+              </text>
+            </g>
+          </defs>
+          <use href="#airframe" fill="#fcfaf5" stroke="#fcfaf5" stroke-width="2.4" />
+          <use href="#airframe" fill="#142d4b" stroke="#142d4b" stroke-width=".48" />
+          <text x="-11 -7 -4 -1 2 5" font-size="3.3" y="0" fill="#fcfaf5">
+            -·····
+          </text>
+        </svg>
+      </div>
     </div>
   </div>
   <figcaption class={styles.caption}>
