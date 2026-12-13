@@ -1,0 +1,36 @@
+---
+import shared from '../styles/shared.module.css'
+import styles from './Projects.module.css'
+---
+
+<section id="projects" class={styles.projects} aria-labelledby="projects-title">
+  <h2 id="projects-title">Projects</h2>
+  <ul class={shared.entries}>
+    <li class={shared.info}>
+      <h3>
+        <span class={styles.placeholder} aria-hidden="true">
+          M
+        </span>
+        Memora
+      </h3>
+      <p>A command-line tool that helps coding agents save and recall project decisions locally.</p>
+      <a class={shared.more} href="https://github.com/arxanter/memora">
+        View Memora on GitHub ↗
+      </a>
+    </li>
+    <li class={shared.info}>
+      <h3>
+        <svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="32" fill="#0f8a72" />
+          <path d="M22 32H34L43 52.7L52 32H64L47.5 70H38.5Z" fill="#fff" />
+          <circle cx="69" cy="60.5" r="9.5" fill="#c2683c" />
+        </svg>
+        Vordy
+      </h3>
+      <p>Use AI to translate words in context and generate exercises from your saved vocabulary.</p>
+      <a class={shared.more} href="https://vordy.app/en/">
+        Try Vordy ↗
+      </a>
+    </li>
+  </ul>
+</section>

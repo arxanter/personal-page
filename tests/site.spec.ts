@@ -270,6 +270,16 @@ test('navigation and reading work without JavaScript', async ({ browser, baseURL
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 25, 35)')
   await expect(page.getByRole('radiogroup', { name: 'Color theme' })).toBeHidden()
   await expect(page.locator('#still')).toBeVisible()
+  const projects = page.getByRole('region', { name: 'Projects' })
+  await expect(projects.getByRole('heading', { name: 'Memora', exact: true })).toBeVisible()
+  await expect(projects.getByRole('link', { name: 'View Memora on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/arxanter/memora',
+  )
+  await expect(projects.getByRole('link', { name: 'Try Vordy' })).toHaveAttribute(
+    'href',
+    'https://vordy.app/en/',
+  )
   await expect(page.locator('#career button')).toBeHidden()
   await expect(page.locator('#career-story')).not.toHaveAttribute('aria-hidden')
   expect(

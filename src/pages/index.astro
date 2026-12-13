@@ -1,6 +1,7 @@
 ---
 import Entry from '../components/Entry.astro'
 import Experience from '../components/Experience.astro'
+import Projects from '../components/Projects.astro'
 import Shelf from '../components/Shelf.astro'
 import Skyline from '../components/Skyline.astro'
 import Page from '../layouts/Page.astro'
@@ -90,6 +91,7 @@ const [posts, books] = await Promise.all([getPosts(), getBooks()])
     </section>
   )}
   {books.length > 0 && <Shelf books={books.slice(0, 5)} />}
+  <Projects />
   <Experience />
   <section id="consulting" class={styles.consulting} aria-labelledby="consulting-title">
     <h2 id="consulting-title">Consulting</h2>
