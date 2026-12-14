@@ -39,12 +39,15 @@ for (const width of [390, 1280]) {
     const href = await bookLink.getAttribute('href')
     await bookLink.click()
     await expect(page).toHaveURL(href!)
-    await expect(
-      page.getByRole('link', { name: 'Buy the book — Example volume three' }),
-    ).toHaveAttribute('href', 'https://example.com/third')
+    const buy = page.getByRole('link', {
+      name: 'Buy the book — Example volume three (opens in a new tab)',
+    })
+    await expect(buy).toHaveAttribute('href', 'https://example.com/third')
+    await expect(buy).toHaveAttribute('target', '_blank')
+    await expect(buy).toHaveAttribute('rel', 'noopener')
     await expect(page.getByRole('complementary')).toHaveCount(0)
     const years = await page.locator('main h2').allTextContents()
-    expect(years).toEqual([...years].sort().reverse())
+    expect(years).toEqual(['2025', '2024'])
     const header = page.getByRole('banner')
     await expect(header.getByRole('link')).toHaveText(['← Home'])
     await header.getByRole('link', { name: '← Home' }).click()

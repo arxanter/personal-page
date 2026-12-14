@@ -42,7 +42,11 @@ export async function getPosts() {
 export async function getBooks() {
   if (!bookSources.pattern.length) return []
   const entries = await getCollection('books', visible)
-  return entries.sort((a, b) => b.data.finished.getTime() - a.data.finished.getTime())
+  return entries.sort(
+    (a, b) =>
+      b.data.finished.getTime() - a.data.finished.getTime() ||
+      a.data.title.localeCompare(b.data.title, 'en'),
+  )
 }
 
 export async function coverPaths() {

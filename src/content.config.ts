@@ -77,7 +77,7 @@ const books = defineCollection({
     z.object({
       title: text,
       authors: text,
-      finished: z.coerce.date(),
+      finished: z.union([z.date(), z.iso.date().transform((date) => new Date(date))]),
       synopsis: text,
       purchase: url,
       draft: z.boolean().default(false),

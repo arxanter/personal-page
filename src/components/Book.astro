@@ -18,14 +18,26 @@ const draftCover =
   import.meta.env.DEV && draft && typeof cover === 'string'
     ? new URL(cover, 'http://localhost/src/content/books/' + book.id + '/').pathname
     : null
-const { Content } = await render(book)
+const Reflection = book.body?.trim() ? (await render(book)).Content : undefined
 ---
 
 <article id={compact ? undefined : book.id} class:list={[styles.book, compact && styles.compact]}>
   {draftCover ? (
     <img class={styles.cover} src={draftCover} alt="" />
   ) : cover ? (
-    <Image class={styles.cover} src={cover} alt="" width={210} />
+    <Image
+      class={styles.cover}
+      src={cover}
+      alt=""
+      width={210}
+      widths={[144, 210, 288, 432, 630]}
+      sizes={
+        compact
+          ? '(max-width: 620px) 76px, 116px'
+          : '(max-width: 620px) 144px, clamp(158px, 19vw, 210px)'
+      }
+      quality={90}
+    />
   ) : (
     <div class:list={[styles.cover, styles.placeholder]} aria-hidden="true">
       {compact ? Array.from(title)[0] : title}
@@ -39,15 +51,23 @@ const { Content } = await render(book)
     <h3>{title}</h3>
     <div class={styles.authors}>{authors}</div>
     {!compact && <p>{synopsis}</p>}
-    <div class={styles.reflection}>
-      <Content />
-    </div>
+    {Reflection && (
+      <div class={styles.reflection}>
+        <Reflection />
+      </div>
+    )}
     {compact ? (
       <a class={shared.more} href={'/reading/#' + book.id}>
         View in reading log →
       </a>
     ) : (
-      <a class={shared.more} href={purchase} aria-label={'Buy the book — ' + title}>
+      <a
+        class={shared.more}
+        href={purchase}
+        target="_blank"
+        rel="noopener"
+        aria-label={`Buy the book — ${title} (opens in a new tab)`}
+      >
         Buy the book ↗
       </a>
     )}

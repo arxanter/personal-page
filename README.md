@@ -21,14 +21,14 @@ Create a draft with one of these commands.
 ```sh
 npm run new -- article faster-builds "Faster builds"
 npm run new -- note review-queues "A note on review queues"
-npm run new -- book book-slug "Book title"
+npm run new -- book book-slug "Book title" --finished 2026-03-08
 ```
 
 Edit the generated `index.md`. Dates use `YYYY-MM-DD` and set the order. Future dates do not schedule publication.
 
 - **Writing** goes in `src/content/writing/`. Fill in `published` and `summary`. Reference local files in `images/` using relative Markdown paths. Keep the generated `cover.seed` or choose a unique one in the studio.
 - **Republications** keep the original date, `source.name`, `source.language` (`en` or `ru`) and `source.url`. A public `preview: true` links to the original. Remove the flag when the full English text is ready. Set `canonical` only to prefer another URL.
-- **Books** go in `src/content/books/`. Set `authors`, `finished`, `synopsis`, `purchase` and optionally `cover` (e.g. `./cover.jpg`). Write your reflection in the body. The first published book enables the archive.
+- **Books** go in `src/content/books/`. Set `finished`, `authors`, `synopsis` and `purchase`. To add a cover, keep the original beside the entry and set `cover` (e.g. `./cover.jpg`). Astro generates the responsive images at build time. Write your own reflection below the closing `---` when you have one. The first published book enables the archive.
 
 Preview locally, set `draft: false` and run `npm run verify`. Drafts and their assets stay out of the build. Anyone with repository access can read committed drafts.
 

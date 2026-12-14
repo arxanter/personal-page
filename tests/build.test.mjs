@@ -106,8 +106,21 @@ await test('the fixture build includes filters and book controls without draft a
   assert.match(read('writing/article/index.html'), /A two-step build/)
   assert.equal(read('covers/article.svg'), printV1('test-article'))
   assert(existsSync(join(dir, 'covers/article.png')))
-  assert.match(read('reading/index.html'), /Example volume one/)
-  assert.match(read('reading/index.html'), /Example volume three/)
+  const reading = read('reading/index.html')
+  assert.match(reading, /Example volume one/)
+  assert.match(reading, /A useful introduction/)
+  assert.match(reading, /Example volume three/)
+  const jacket = reading.match(/<article id="first"[^>]*><img [^>]+>/)?.[0]
+  assert(jacket)
+  const candidates = jacket.match(/srcset="([^"]+)"/)?.[1].split(', ')
+  assert.deepEqual(
+    candidates?.map((candidate) => candidate.split(' ').at(-1)),
+    ['144w', '210w', '288w', '432w', '500w'],
+  )
+  assert.deepEqual(
+    [...reading.matchAll(/<time datetime="([^"]+)"/g)].map((match) => match[1]),
+    ['2025-02-05', '2024-06-02'],
+  )
   assert.match(read('index.html'), /id="book-controls"/)
   assert.match(read('writing/index.html'), /id="writing-filters"/)
   assert.match(read('writing/output/index.html'), /Inspect the output/)
@@ -162,6 +175,21 @@ await test('creating a draft never overwrites an existing entry', () => {
   assert.equal(run('article-1').status, 1)
   assert.equal(run('../outside').status, 1)
   assert.equal(readFileSync(path, 'utf8'), original)
+})
+
+await test('creating a book requires a valid completion date', () => {
+  using sandbox = mkdtempDisposableSync(join(tmpdir(), 'book-'))
+  const cwd = sandbox.path
+  const run = (...args) =>
+    spawnSync(process.execPath, [resolve('scripts/new.mjs'), 'book', 'example', ...args], { cwd })
+  const file = join(cwd, 'src/content/books/example/index.md')
+  assert.equal(run().status, 1)
+  assert.equal(run('--finished', '2025-02-29').status, 1)
+  assert(!existsSync(file))
+  assert.equal(run('Example book', '--finished', '2024-02-29').status, 0)
+  const { frontmatter } = parseFrontmatter(readFileSync(file, 'utf8'))
+  assert.equal(frontmatter.title, 'Example book')
+  assert.equal(frontmatter.finished.toISOString().slice(0, 10), '2024-02-29')
 })
 await test('indexing requires a public origin and the sitemap excludes drafts and studio', () => {
   assert(!existsSync('dist/studio/index.html'))
