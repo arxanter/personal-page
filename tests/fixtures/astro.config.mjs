@@ -4,4 +4,5 @@ import config from '../../astro.config.mjs'
 export default {
   ...config,
   srcDir: '../../src',
+  publicDir: '../../public',
 }
