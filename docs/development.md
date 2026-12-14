@@ -62,6 +62,8 @@ The first tag labels the home page card for articles. Shared tags help choose th
 
 `npm run build` generates `dist/` from the site's content and [checks the output](../tests/production.mjs) for published pages, cover art, draft exclusion and indexing. Stop the dev server before building locally. Use `npm run preview` to inspect the result.
 
+Astro inlines page styles. The build checks that the home page has no external stylesheets and that its HTML and directly referenced scripts total at most 40 KiB after gzip compression. Images are measured separately in the browser. The [Cloudflare cache rule](../public/_headers) applies only to hashed assets under `/_astro/`. Keep files with stable names outside that directory.
+
 ### Automatic deployment with Cloudflare
 
 In [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), choose **Create application → GitHub** and select `arxanter/personal-page`. To connect an existing `personal-page` Worker, use **Settings → Build**. Use these [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).

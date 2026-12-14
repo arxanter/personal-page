@@ -22,28 +22,32 @@ const Reflection = !compact && book.body?.trim() ? (await render(book)).Content 
 ---
 
 <article id={compact ? undefined : book.id} class:list={[styles.book, compact && styles.compact]}>
-  {draftCover ? (
-    <img data-book-cover class={styles.cover} src={draftCover} alt="" />
-  ) : cover ? (
-    <Image
-      data-book-cover
-      class={styles.cover}
-      src={cover}
-      alt=""
-      width={210}
-      widths={[144, 210, 288, 432, 630]}
-      sizes={
-        compact
-          ? '(max-width: 620px) 54px, clamp(60px, 7vw, 82px)'
-          : '(max-width: 620px) 144px, clamp(158px, 19vw, 210px)'
-      }
-      quality={90}
-    />
-  ) : (
-    <span data-book-cover class:list={[styles.cover, styles.placeholder]} aria-hidden="true">
-      {compact ? Array.from(title)[0] : title}
-    </span>
-  )}
+  <span
+    data-book-cover
+    class:list={[styles.cover, !cover && styles.placeholder]}
+    aria-hidden="true"
+  >
+    {draftCover ? (
+      <img src={draftCover} alt="" />
+    ) : cover ? (
+      <Image
+        src={cover}
+        alt=""
+        width={compact ? 82 : 210}
+        widths={compact ? [54, 82, 108, 164, 246] : [144, 210, 288, 432, 630]}
+        sizes={
+          compact
+            ? '(max-width: 620px) 54px, clamp(60px, 7vw, 82px)'
+            : '(max-width: 620px) 144px, clamp(158px, 19vw, 210px)'
+        }
+        quality={compact ? 80 : 90}
+      />
+    ) : compact ? (
+      Array.from(title)[0]
+    ) : (
+      title
+    )}
+  </span>
   <div class:list={[shared.info, styles.info]}>
     <div class:list={[shared.meta, styles.meta]}>
       Finished <time datetime={isoDate(finished)}>{formatDate(finished)}</time>

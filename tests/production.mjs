@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync, globSync, readFileSync } from 'node:fs'
-import { basename, dirname } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { gzipSync } from 'node:zlib'
 
 import { parseFrontmatter } from 'astro/markdown'
 
@@ -17,6 +18,16 @@ function entries(collection) {
 const posts = entries('writing')
 const books = entries('books')
 const home = readFileSync('dist/index.html', 'utf8')
+
+await test('home styles are inline and HTML plus direct scripts fit in 40 KiB gzipped', () => {
+  assert.doesNotMatch(home, /<link\b[^>]*rel="stylesheet"/)
+  const scripts = new Set(
+    Array.from(home.matchAll(/<script\b[^>]*\bsrc="(\/_astro\/[^"]+)"/g), (match) => match[1]),
+  )
+  let bytes = gzipSync(home).length
+  for (const src of scripts) bytes += gzipSync(readFileSync(join('dist', src))).length
+  assert(bytes <= 40 * 1024, `Home HTML and scripts total ${bytes} bytes gzipped`)
+})
 
 await test('only published posts have static pages and unique artwork', () => {
   const svgSet = new Set()

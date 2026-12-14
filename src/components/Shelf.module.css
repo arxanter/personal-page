@@ -66,6 +66,19 @@
   visibility: hidden;
 }
 
+/* Keep the cover slot sized while deferring images outside the carousel window. */
+@media (scripting: enabled) {
+  .books article:nth-child(n + 4) img {
+    display: none;
+  }
+
+  @media (width <= 960px) {
+    .books article:nth-child(3) img {
+      display: none;
+    }
+  }
+}
+
 @media (width <= 960px) {
   .books {
     --visible: 2;

@@ -14,6 +14,8 @@ test('recent books adapt to the available width and support keyboard navigation'
     const count = width > 960 ? 3 : 2
     await expect(shelf.getByRole('button')).toHaveCount(count === 3 ? 0 : 2)
     await expect(books).toHaveCount(count)
+    // The first card has a placeholder. Only visible covers should request images.
+    await expect(shelf.locator('article img:visible')).toHaveCount(count - 1)
     if (count === 2) await expect(position).toHaveText('Books 1, 2 of 3')
     for (let i = 0; i < count; i++) {
       await expect(books.nth(i)).toBeInViewport({ ratio: 0.99 })

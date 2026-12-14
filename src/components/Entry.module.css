@@ -1,5 +1,11 @@
 .entry {
-  display: block;
+  position: relative;
+}
+
+.entry a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {

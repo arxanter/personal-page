@@ -127,7 +127,9 @@ await test('the fixture build includes filters and two books without redundant n
   assert.match(reading, /Example volume one/)
   assert.match(reading, /A useful introduction/)
   assert.match(reading, /Example volume three/)
-  const jacket = reading.match(/<article id="first"[^>]*><img [^>]+>/)?.[0]
+  const jacket = reading.match(
+    /<article id="first"[^>]*><span data-book-cover[^>]*>\s*<img [^>]+>/,
+  )?.[0]
   assert(jacket)
   const candidates = jacket.match(/srcset="([^"]+)"/)?.[1].split(', ')
   assert.deepEqual(
@@ -139,6 +141,9 @@ await test('the fixture build includes filters and two books without redundant n
     ['2025-02-05', '2024-06-02'],
   )
   const home = read('index.html')
+  const thumbnail = home.match(/<span data-book-cover[^>]*>\s*<img [^>]+>/)?.[0]
+  assert(thumbnail)
+  assert.deepEqual(thumbnail.match(/\b\d+w\b/g), ['54w', '82w', '108w', '164w', '246w'])
   assert.match(home, /href="\/reading\/#third"/)
   assert.match(home, /href="\/reading\/#first"/)
   assert.doesNotMatch(home, /id="book-controls"/)

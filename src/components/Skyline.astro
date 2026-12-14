@@ -155,9 +155,3 @@ function canvasProps({ id, top, size }: (typeof layers)[number]) {
     </span>
   </figcaption>
 </figure>
-<script>
-  import { mountSkyline } from '../skyline/client/controller'
-
-  const figure = document.querySelector<HTMLElement>('#panorama')
-  if (figure) mountSkyline(figure)
-</script>

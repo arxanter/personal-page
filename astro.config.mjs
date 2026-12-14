@@ -8,6 +8,7 @@ const site = process.env.SITE_URL
 export default defineConfig({
   site,
   output: 'static',
+  build: { inlineStylesheets: 'always' },
   server: { host: '127.0.0.1', port: 8000 },
   vite: { server: { strictPort: true } },
   integrations: site ? [sitemap()] : [],

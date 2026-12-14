@@ -19,8 +19,9 @@ test('the writing archive filters notes and articles and keeps their covers', as
   await expect(results).toHaveText('1 result')
   await expect(page.locator('#archive [data-kind=note]:visible')).toHaveCount(0)
   const post = page.getByRole('link', { name: 'A two-step build', exact: true })
-  const cover = await post.locator('img').getAttribute('src')
-  await post.click()
+  const card = page.getByRole('listitem').filter({ has: post })
+  const cover = await card.locator('img').getAttribute('src')
+  await card.click({ position: { x: 30, y: 50 } })
   await expect(page.locator('article > figure img')).toHaveAttribute('src', cover!)
 })
 
@@ -84,9 +85,13 @@ test('article contents, examples and captions are accessible from the keyboard',
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  const card = page.getByRole('link', { name: 'Building in two steps' })
-  await expect(card).toContainText('Builds')
-  await card.press('Enter')
+  const title = 'Building in two steps'
+  const link = page
+    .getByRole('heading', { name: title })
+    .getByRole('link', { name: title, exact: true })
+  await expect(link).toHaveText(title)
+  await expect(page.getByRole('listitem').filter({ has: link })).toContainText('Builds')
+  await link.press('Enter')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A two-step build')
   await expect(page.getByRole('list', { name: 'Topics' }).getByRole('listitem')).toHaveText([
     'Builds',
