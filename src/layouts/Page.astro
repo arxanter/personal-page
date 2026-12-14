@@ -67,6 +67,21 @@ const previewAlt = image
       </>
     )}
     <slot name="head" />
+    <script type="speculationrules" is:inline>
+      {
+        "prefetch": [
+          {
+            "where": {
+              "and": [
+                { "href_matches": "/*" },
+                { "not": { "selector_matches": "[download], [href^='#']" } }
+              ]
+            },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
     <title>{pageTitle}</title>
   </head>
   <body id="top">
