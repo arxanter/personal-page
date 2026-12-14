@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 
 import { parseFrontmatter } from 'astro/markdown'
+import sharp from 'sharp'
 
 import config from '../astro.config.mjs'
 import { printV1 } from '../src/lib/print.ts'
@@ -62,6 +63,43 @@ await test('long examples retain their code in native disclosures and captions a
   assert.match(code, /line 31/)
 })
 
+await test('local images fit the article, retain captions and have matching AVIF and WebP files', async () => {
+  const dir = 'tests/fixtures/dist'
+  const html = readFileSync(join(dir, 'writing/output/index.html'), 'utf8')
+  assert.doesNotMatch(html, /article-picture:/)
+  assert.match(html, /<\/picture><figcaption>The output spans the full figure\.<\/figcaption>/)
+  const pictures = html.match(/<picture>.*?<\/picture>/g)
+  assert.equal(pictures.length, 3)
+  const files = new Map()
+  for (const [index, picture] of pictures.entries()) {
+    const width = [800, 700, 480][index]
+    const max = [1600, 1400, 480][index]
+    assert.match(picture, /<source type="image\/avif"/)
+    assert.match(picture, /<img src="[^"]+\.webp"/)
+    assert.match(picture, /loading="lazy" decoding="async"/)
+    assert.equal(picture.split('sizes="min(88vw, ' + width + 'px)"').length - 1, 2)
+    const sets = Array.from(picture.matchAll(/srcset="([^"]+)"/g), (match) => match[1])
+    assert.equal(sets.length, 2)
+    for (const [i, set] of sets.entries()) {
+      const candidates = set.split(', ')
+      assert(candidates.at(-1).endsWith(' ' + max + 'w'))
+      for (const candidate of candidates) {
+        const [file, descriptor] = candidate.split(' ')
+        assert(file.endsWith(i === 0 ? '.avif' : '.webp'))
+        assert(parseInt(descriptor) <= max)
+        files.set(file, descriptor)
+      }
+    }
+  }
+  await Promise.all(
+    Array.from(files, async ([file, descriptor]) => {
+      const metadata = await sharp(join(dir, file)).metadata()
+      assert.equal(descriptor, metadata.width + 'w')
+    }),
+  )
+  assert.deepEqual(globSync('_astro/{preview,crop}*.{png,jpg}', { cwd: dir }), [])
+})
+
 await test('the fixture build includes filters and book controls without draft assets', () => {
   const dir = 'tests/fixtures/dist'
   const read = (file) => readFileSync(join(dir, file), 'utf8')
@@ -76,6 +114,7 @@ await test('the fixture build includes filters and book controls without draft a
   assert(!existsSync(join(dir, 'writing/note')))
   assert(!existsSync(join(dir, 'covers/note.svg')))
   assert(!existsSync(join(dir, 'covers/note.png')))
+  assert.deepEqual(globSync('_astro/draft-only*', { cwd: dir }), [])
   for (const file of globSync(['**/*.html', '_astro/*.svg'], { cwd: dir })) {
     assert.doesNotMatch(read(file), /Example volume two|A short build note/, file)
   }

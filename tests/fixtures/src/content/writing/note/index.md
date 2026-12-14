@@ -10,3 +10,5 @@ cover:
 ---
 
 Check the generated HTML.
+
+![Draft preview.](./draft-only.png)

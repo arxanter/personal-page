@@ -46,6 +46,7 @@ updated: 2026-03-08
 The first tag labels the home page card for articles. Shared tags help choose the next post. Set `updated` after a substantial revision. Reading time estimates prose at 220 words per minute. Three or more level-two headings generate a collapsible table of contents. Use level three for individual steps.
 
 - Give a standalone image a visible caption with `![Description](./images/example.png "What to notice in the image.")`. The description remains the alt text.
+- Keep original PNG and JPEG files alongside the post. Astro generates AVIF and WebP variants at build time. Captioned figures can use up to 800 CSS pixels, other images up to 700. The browser selects a resolution for the screen, up to 2× the column width or the original size, whichever is smaller. SVG artwork stays vector.
 - Start a blockquote with `> **Note**`, `> **Important**` or `> **Key takeaway**` to highlight it.
 - Add `file=build.ts {2,4}` after the language on a code fence to label the file and highlight lines 2 and 4. Listings over 30 lines appear in a disclosure. Include a short excerpt first if it helps explain the code.
 

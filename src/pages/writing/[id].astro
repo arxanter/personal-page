@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content'
 
+import ArticleBody from '../../components/ArticleBody.astro'
 import Page from '../../layouts/Page.astro'
 import {
   getPosts,
@@ -121,7 +122,13 @@ const schema = Astro.site &&
       </details>
     )}
     <div class={styles.prose} id="post-body">
-      <Content />
+      {post.data.pictures.length ? (
+        <ArticleBody post={post}>
+          <Content />
+        </ArticleBody>
+      ) : (
+        <Content />
+      )}
     </div>
     {next && (
       <a href={'/writing/' + next.id + '/'} class={styles.next}>

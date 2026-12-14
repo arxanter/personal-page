@@ -2,7 +2,7 @@ import { satteri } from '@astrojs/markdown-satteri'
 import sitemap from '@astrojs/sitemap'
 import { defineConfig } from 'astro/config'
 
-import { articleMarkup } from './src/lib/article-markup.ts'
+import { articleImages, articleMarkup } from './src/lib/article-markup.ts'
 
 const site = process.env.SITE_URL
 export default defineConfig({
@@ -12,7 +12,7 @@ export default defineConfig({
   vite: { server: { strictPort: true } },
   integrations: site ? [sitemap()] : [],
   markdown: {
-    processor: satteri({ hastPlugins: [articleMarkup] }),
+    processor: satteri({ hastPlugins: [articleMarkup, articleImages] }),
     shikiConfig: {
       transformers: [
         {

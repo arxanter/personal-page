@@ -1,0 +1,50 @@
+---
+import { Image, getImage } from 'astro:assets'
+
+import type { Post } from '../lib/content'
+
+interface Props {
+  post: Post
+}
+const { post } = Astro.props
+const { pictures } = post.data
+const html = await Astro.slots.render('default')
+const parts = html.split(/<!--article-picture:(\d+)-->/)
+---
+
+{parts.map(async (part, index) => {
+  if (index % 2 === 0) return <Fragment set:html={part} />
+  const picture = pictures[Number(part)]
+  if (!picture) return null
+  const { src, alt, wide } = picture
+  // A concurrent production build can remove drafts from Astro's shared asset manifest.
+  if (import.meta.env.DEV && typeof src === 'string' && post.filePath) {
+    return (
+      <img
+        src={new URL(src, new URL(post.filePath, Astro.url.origin)).pathname}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+    )
+  }
+  // Keep the advertised slot in sync with the text column and figure gutters.
+  const width = Math.min(src.width, wide ? 800 : 700)
+  const sizes = `min(88vw, ${width}px)`
+  const max = Math.min(src.width, width * 2)
+  const widths = [360, 540, 700, 800, 1080, 1280].filter((w) => w < max)
+  widths.push(max)
+  // Astro rounds the proportional height. Keep the exact srcset width even on thin diagrams.
+  const options = { src, width, widths, sizes, fit: 'fill' as const }
+  const avif = await getImage({
+    ...options,
+    format: 'avif',
+    quality: src.format === 'png' ? 65 : 50,
+  })
+  return (
+    <picture>
+      <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes} />
+      <Image {...options} format="webp" alt={alt} loading="lazy" decoding="async" />
+    </picture>
+  )
+})}

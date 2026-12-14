@@ -9,3 +9,9 @@ cover:
 ---
 
 Open the generated page.
+
+![A wide preview of the output.](./preview.png 'The output spans the full figure.')
+
+![The preview in the text column.](./preview.png)
+
+![A small crop.](./crop.jpg)

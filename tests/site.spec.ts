@@ -351,11 +351,38 @@ test('navigation and reading work without JavaScript', async ({ browser, baseURL
   await expect(page).toHaveURL('/')
   await page.close()
 })
+test('article pictures use the figure and text widths without JavaScript', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false })
+  await page.goto('/writing/output/')
+  const images = page.locator('#post-body picture img')
+  await expect(images).toHaveCount(3)
+  await expect(images.nth(0)).toHaveAttribute('alt', 'A wide preview of the output.')
+  await expect(images.nth(1)).toHaveAttribute('alt', 'The preview in the text column.')
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const widths = await images.evaluateAll(async (nodes) =>
+      Promise.all(
+        nodes.map(async (node) => {
+          const img = node as HTMLImageElement
+          await img.decode()
+          return img.clientWidth
+        }),
+      ),
+    )
+    expect(widths).toEqual(width === 1280 ? [800, 700, 480] : [343, 343, 343])
+  }
+  await page.close()
+})
+
 test('no horizontal overflow or broken media', async ({ page }) => {
   for (const path of [
     '/',
     '/writing/',
     '/writing/article/',
+    '/writing/output/',
     '/writing/note/',
     '/reading/',
     '/studio/',
