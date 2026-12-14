@@ -11,6 +11,15 @@ import { printV1 } from '../src/lib/print.ts'
 const dir = 'tests/fixtures/dist'
 const read = (file) => readFileSync(join(dir, file), 'utf8')
 
+await test('robots.txt allows crawling and advertises only a published sitemap', () => {
+  const site = process.env.SITE_URL
+  const rules = read('robots.txt').split('\n').filter(Boolean)
+  const expected = ['User-agent: *', 'Allow: /']
+  if (site) expected.push('Sitemap: ' + new URL('/sitemap-index.xml', site).href)
+  assert.deepEqual(rules, expected)
+  assert.equal(existsSync(join(dir, 'sitemap-index.xml')), Boolean(site))
+})
+
 await test('site previews use the Barcelona panorama and articles keep their own covers', async () => {
   const site = process.env.SITE_URL
   const home = read('index.html')
