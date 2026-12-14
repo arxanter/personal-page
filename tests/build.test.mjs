@@ -7,6 +7,7 @@ import { test } from 'node:test'
 
 import { parseFrontmatter } from 'astro/markdown'
 
+import config from '../astro.config.mjs'
 import { printV1 } from '../src/lib/print.ts'
 
 function entries(collection) {
@@ -19,6 +20,47 @@ function entries(collection) {
 const posts = entries('writing')
 const books = entries('books')
 const home = readFileSync('dist/index.html', 'utf8')
+
+await test('article metadata uses the public origin and the full title', () => {
+  const html = readFileSync('tests/fixtures/dist/writing/article/index.html', 'utf8')
+  const json = html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)?.[1]
+  const site = process.env.SITE_URL
+  assert.equal(Boolean(json), Boolean(site))
+  assert.equal(html.includes('content="noindex"'), !site)
+  if (!site) return
+  const article = JSON.parse(json)
+  assert.equal(article['@type'], 'BlogPosting')
+  assert.equal(article.headline, 'A two-step build')
+  assert.deepEqual(article.keywords, ['Builds', 'HTML'])
+  assert.equal(article.author.name, 'Anton Zhedik')
+  assert.equal(article.datePublished, '2025-02-01')
+  assert.equal(article.dateModified, '2025-02-08')
+  assert.equal(article.url, new URL('/writing/article/', site).href)
+  assert.equal(article.image, new URL('/covers/article.png', site).href)
+})
+
+await test('long examples retain their code in native disclosures and captions are opt-in', async () => {
+  const renderer = await config.markdown.processor.createRenderer({
+    shikiConfig: config.markdown.shikiConfig,
+  })
+  const lines = Array.from({ length: 31 }, (_, i) => 'line ' + (i + 1))
+  const { code } = await renderer.render(
+    [
+      '![plain](./plain.svg)',
+      '',
+      '![alt](./diagram.svg "One & two")',
+      '',
+      '```text file=report.txt',
+      ...lines,
+      '```',
+    ].join('\n'),
+    { frontmatter: { kind: 'article' } },
+  )
+  assert.equal(code.match(/<figure>/g)?.length, 1)
+  assert.match(code, /<figcaption>One &amp; two<\/figcaption>/)
+  assert.match(code, /<details><summary>Full example · report.txt · 31 lines<\/summary>/)
+  assert.match(code, /line 31/)
+})
 
 await test('the fixture build includes filters and book controls without draft assets', () => {
   const dir = 'tests/fixtures/dist'

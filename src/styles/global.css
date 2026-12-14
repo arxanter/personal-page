@@ -94,11 +94,6 @@ h1 span {
   color: var(--accent);
 }
 
-section {
-  border-top: 1px solid var(--line);
-  padding: 30px 0 34px;
-}
-
 h2 {
   font-size: clamp(29px, 2.7vw, 36px);
   letter-spacing: -0.046em;
@@ -119,10 +114,6 @@ h3 {
 @media (width <= 620px) {
   h1 {
     font-size: 40px;
-  }
-
-  section {
-    padding: 22px 0 24px;
   }
 }
 

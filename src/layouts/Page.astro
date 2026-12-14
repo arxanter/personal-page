@@ -47,6 +47,7 @@ const absolute = (path: string) => Astro.site && new URL(path, Astro.site)
     <meta property="og:type" content={image ? 'article' : 'website'} />
     {Astro.site && <meta property="og:url" content={absolute(Astro.url.pathname)} />}
     {Astro.site && image && <meta property="og:image" content={absolute(image)} />}
+    <slot name="head" />
     <title>{pageTitle}</title>
   </head>
   <body id="top">

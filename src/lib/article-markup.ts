@@ -1,0 +1,60 @@
+import type {} from '@astrojs/markdown-satteri'
+import type { HastNode, HastPluginDefinition } from 'satteri'
+
+type Element = Extract<HastNode, { type: 'element' }>
+
+function element(
+  tagName: string,
+  children: Element['children'] | string,
+  properties: Element['properties'] = {},
+): Element {
+  return {
+    type: 'element',
+    tagName,
+    properties,
+    children: typeof children === 'string' ? [{ type: 'text', value: children }] : children,
+  }
+}
+
+// Runs after syntax highlighting and before Astro resolves local images.
+export const articleMarkup: HastPluginDefinition = {
+  name: 'article-markup',
+  element: {
+    filter: ['p', 'pre', 'blockquote'],
+    visit(node, ctx) {
+      const kind = ctx.data.astro?.frontmatter.kind
+      if (kind !== 'article' && kind !== 'note') return
+
+      if (node.tagName === 'p') {
+        const [image] = node.children
+        if (node.children.length !== 1 || image?.type !== 'element' || image.tagName !== 'img')
+          return
+        const { title, ...properties } = image.properties
+        if (typeof title !== 'string' || !title.trim()) return
+        return element('figure', [{ ...image, properties }, element('figcaption', title)])
+      }
+
+      if (node.tagName === 'blockquote') {
+        const paragraph = node.children.find((child) => child.type === 'element')
+        const first = paragraph?.children[0]
+        if (first?.type === 'element' && first.tagName === 'strong') {
+          const label = ctx.textContent(first)
+          if (['Note', 'Important', 'Key takeaway'].includes(label))
+            ctx.setProperty(node, 'data-callout', label)
+        }
+        return
+      }
+
+      const lines = ctx.textContent(node).trimEnd().split('\n').length
+      const file = node.properties.dataFile
+      const title = typeof file === 'string' ? file : String(node.properties.dataLanguage ?? 'Code')
+      const header = element('div', [element('span', title)], { dataToolbar: '' })
+      const example = element('div', [header, node], { dataExample: '' })
+      if (lines <= 30) return example
+      return element('details', [
+        element('summary', 'Full example · ' + title + ' · ' + lines + ' lines'),
+        example,
+      ])
+    },
+  },
+}

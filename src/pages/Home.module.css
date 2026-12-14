@@ -21,6 +21,22 @@
   margin-bottom: 14px;
 }
 
+.hero ~ section {
+  position: relative;
+  border-top: 1px solid light-dark(#a6b0bb, #596c7b);
+  padding-block: 24px 52px;
+}
+
+.hero ~ section::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 38px;
+  height: 3px;
+  background: var(--accent);
+}
+
 .lead {
   font-size: clamp(16px, 1.42vw, 18px);
   letter-spacing: -0.009em;
@@ -63,7 +79,10 @@
   color: var(--accent);
 }
 
-.consulting {
+.hero ~ .consulting {
+  background: light-dark(#f0f0eb, #182635);
+  padding: clamp(20px, 3vw, 36px);
+  margin-bottom: 36px;
   display: grid;
   grid-template-columns: minmax(220px, 23%) 1fr;
   grid-template-rows: auto 1fr;
@@ -112,7 +131,7 @@
 }
 
 @media (width <= 960px) {
-  .consulting {
+  .hero ~ .consulting {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
     gap: 12px;
@@ -146,6 +165,10 @@
 }
 
 @media (width <= 620px) {
+  .hero ~ section:where(:not(.consulting)) {
+    padding-block: 20px 36px;
+  }
+
   .hero h1 {
     font-size: 12vw;
     margin-bottom: 12px;

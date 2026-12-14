@@ -75,13 +75,52 @@ for (const width of [390, 1280]) {
       'href',
       'https://example.com/article',
     )
-    await expect(page.locator('article figure img')).toHaveAttribute('src', cover!)
+    await expect(page.locator('article > figure img')).toHaveAttribute('src', cover!)
     await expect(page.locator('#post-body img')).toBeVisible()
     await page.getByText('Read next').click()
     await expect(page.locator('#post-body')).toBeVisible()
     expect(errors).toEqual([])
   })
 }
+
+test('article contents, examples and captions are accessible from the keyboard', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const card = page.getByRole('link', { name: 'Building in two steps' })
+  await expect(card).toContainText('Builds')
+  await card.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('A two-step build')
+  await expect(page.getByRole('list', { name: 'Topics' }).getByRole('listitem')).toHaveText([
+    'Builds',
+    'HTML',
+  ])
+  await expect(page.locator('article')).toContainText('1 min read')
+  await expect(page.locator('article')).not.toContainText('Anton Zhedik')
+  await expect(page.locator('#post-body figure figcaption')).toHaveText(
+    'The build turns one file into a page.',
+  )
+  await expect(page.getByRole('img', { name: 'A source file points to a page.' })).toBeVisible()
+  await page.getByText('In this article', { exact: true }).press('Enter')
+  await page.getByRole('link', { name: 'Render the page' }).press('Enter')
+  await expect(page).toHaveURL(/#render-the-page$/)
+  await expect(page.locator('[data-highlight]')).toHaveText('render(input)')
+  await expect(page.locator('[data-toolbar]')).toContainText('build.ts')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          document.body.dataset.copied = value
+        },
+      },
+    })
+  })
+  await page.getByRole('button', { name: 'Copy code' }).press('Enter')
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-copied',
+    'const input = "Hello"\nrender(input)',
+  )
+})
 
 test('a missing page offers a direct way home', async ({ page }) => {
   const response = await page.goto('/missing-page/')
@@ -302,6 +341,10 @@ test('navigation and reading work without JavaScript', async ({ browser, baseURL
   await page.getByRole('link', { name: 'All writing →' }).click()
   await page.getByText('A two-step build', { exact: true }).click()
   await expect(page.locator('#post-body')).toContainText('Start with a source file')
+  await expect(page.getByRole('button', { name: 'Copy code' })).toHaveCount(0)
+  await page.getByText('In this article', { exact: true }).press('Enter')
+  await page.getByRole('link', { name: 'Check the result' }).press('Enter')
+  await expect(page).toHaveURL(/#check-the-result$/)
   await page.getByRole('link', { name: 'All writing', exact: true }).press('Enter')
   await expect(page).toHaveURL('/writing/')
   await page.getByRole('link', { name: '← Home' }).press('Enter')

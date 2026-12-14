@@ -32,6 +32,23 @@ Edit the generated `index.md`. Dates use `YYYY-MM-DD` and set the order. Future 
 
 Preview locally, set `draft: false` and run `npm run verify`. Drafts and their assets stay out of the build. Anyone with repository access can read committed drafts.
 
+### Format an article
+
+The folder name is the permanent URL slug under `/writing/`. Keep it when editing a title. The archive uses the full title and summary. These optional fields customize the home page and article.
+
+```yaml
+shortTitle: 'Faster builds'
+lead: 'Our builds took ten minutes. Most of that time went into rebuilding unchanged files.'
+tags: [Builds, JavaScript]
+updated: 2026-03-08
+```
+
+The first tag labels the home page card for articles. Shared tags help choose the next post. Set `updated` after a substantial revision. Reading time estimates prose at 220 words per minute. Three or more level-two headings generate a collapsible table of contents. Use level three for individual steps.
+
+- Give a standalone image a visible caption with `![Description](./images/example.png "What to notice in the image.")`. The description remains the alt text.
+- Start a blockquote with `> **Note**`, `> **Important**` or `> **Key takeaway**` to highlight it.
+- Add `file=build.ts {2,4}` after the language on a code fence to label the file and highlight lines 2 and 4. Listings over 30 lines appear in a disclosure. Include a short excerpt first if it helps explain the code.
+
 ## Checks
 
 - `npm run verify` checks formatting, lint and types, builds both the site and [fixtures](tests/fixtures/), and runs Node tests.
@@ -42,4 +59,13 @@ Preview locally, set `draft: false` and run `npm run verify`. Drafts and their a
 
 Stop the dev server, run `npm run build`, then `npm run preview`. [Cloudflare Workers Static Assets](wrangler.jsonc) serves `dist/`.
 
-Set `SITE_URL` to the final HTTPS origin for canonical URLs, social images and a sitemap. Without it, pages carry `noindex` and the sitemap is omitted. Test with `SITE_URL=https://example.com npm test`.
+Set `SITE_URL` to the public HTTPS origin at build time for canonical URLs, social images, article structured data and a sitemap. Without it, pages carry `noindex` and the sitemap is omitted. Development pages always carry `noindex`.
+
+For [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), open the worker’s **Settings → Build → Build variables and secrets**. Add `SITE_URL` with your production origin, save and rebuild. Runtime variables in `wrangler.jsonc` do not reach the Astro build. Keep the variable unset for private previews.
+
+For local builds or another CI provider, pass it to the build command. Replace the example origin before deployment.
+
+```sh
+SITE_URL=https://example.com npm run build
+SITE_URL=https://example.com npm test
+```

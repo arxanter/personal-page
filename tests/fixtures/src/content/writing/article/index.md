@@ -1,5 +1,9 @@
 ---
 title: 'A two-step build'
+shortTitle: 'Building in two steps'
+lead: 'Follow a single file through the build.'
+tags: [Builds, HTML]
+updated: 2025-02-08
 kind: article
 summary: 'How a source file becomes a page.'
 published: 2025-02-01
@@ -12,6 +16,21 @@ source:
   url: https://example.com/article
 ---
 
+## Choose an input
+
 Start with a source file and render the page.
 
-![A source file points to a page.](./diagram.svg)
+![A source file points to a page.](./diagram.svg 'The build turns one file into a page.')
+
+## Render the page
+
+> **Note** Keep a copy of the input.
+
+```ts file=build.ts {2}
+const input = "Hello"
+render(input)
+```
+
+## Check the result
+
+Open the page in a browser.

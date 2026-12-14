@@ -9,7 +9,9 @@ interface Props {
   heading?: 'h2' | 'h3'
 }
 const { post, lazy = false, heading: Heading = 'h3' } = Astro.props
-const { title, summary, published, kind, draft, preview } = post.data
+const { title, shortTitle, summary, published, kind, draft, preview, tags } = post.data
+const recent = Heading === 'h3'
+const label = recent && kind === 'article' ? (tags[0] ?? kind) : kind
 ---
 
 <a
@@ -17,7 +19,7 @@ const { title, summary, published, kind, draft, preview } = post.data
   class:list={[styles.entry, Heading === 'h2' ? styles.archive : styles.recent]}
   href={'/writing/' + post.id + '/'}
 >
-  <div class={shared.print}>
+  <div class:list={[shared.print, styles.art]}>
     <img
       loading={lazy ? 'lazy' : 'eager'}
       alt=""
@@ -28,10 +30,10 @@ const { title, summary, published, kind, draft, preview } = post.data
   </div>
   <div class:list={[shared.info, styles.info]}>
     <div class:list={[shared.meta, styles.meta]}>
-      {kind} <span>/</span> <time datetime={isoDate(published)}>{formatDate(published)}</time>
+      {label} <span>/</span> <time datetime={isoDate(published)}>{formatDate(published)}</time>
       {draft ? ' · Draft' : preview ? ' · Preview' : ''}
     </div>
-    <Heading id={'post-' + post.id}>{title}</Heading>
+    <Heading id={'post-' + post.id}>{recent ? (shortTitle ?? title) : title}</Heading>
     <p>{summary}</p>
   </div>
 </a>

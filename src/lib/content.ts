@@ -14,6 +14,23 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 })
 export const formatDate = (date: Date) => dateFormat.format(date)
 export const isoDate = (date: Date) => date.toISOString().slice(0, 10)
+
+export function readingMinutes(post: Post) {
+  const prose = (post.body ?? '')
+    .replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '')
+    .replace(/<!--.*?-->|\]\([^)]+\)/g, ' ')
+  const words = [post.data.lead, prose].join(' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0
+  return Math.max(1, Math.ceil(words / 220))
+}
+
+export function nextPost(posts: Post[], index: number) {
+  const current = posts[index]
+  const others = [...posts.slice(index + 1), ...posts.slice(0, index)]
+  return (
+    others.find((post) => post.data.tags.some((tag) => current.data.tags.includes(tag))) ??
+    others[0]
+  )
+}
 const visible = (entry: Book | Post) => import.meta.env.DEV || !entry.data.draft
 
 export async function getPosts() {

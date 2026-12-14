@@ -1,59 +1,272 @@
 .piece {
-  max-width: 800px;
+  --gutter: clamp(0px, (88vw - 700px) / 2, 50px);
+
+  max-width: 700px;
   margin: 0 auto 75px;
+  overflow-wrap: anywhere;
 }
 
 .piece .meta {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .piece h1 {
-  font-size: clamp(37px, 5vw, 62px);
-  margin-bottom: 18px;
-  overflow-wrap: anywhere;
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.08;
 }
 
-.piece > figure {
-  margin: 32px 0 42px;
-}
-
-.prose,
-.next {
-  overflow-wrap: anywhere;
-  max-width: 65ch;
-  margin: auto;
+.lead {
   font:
-    20px/1.75 Georgia,
+    clamp(19px, 2.5vw, 22px)/1.48 Georgia,
+    serif;
+  margin-top: 18px;
+  text-wrap: pretty;
+}
+
+.tags,
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  color: var(--sub);
+}
+
+.tags {
+  list-style: none;
+  padding: 0;
+  gap: 5px 12px;
+  margin: 18px 0 0;
+  font: 13px/1.55 var(--mono);
+}
+
+.tags li:not(:last-child)::after {
+  content: '/';
+  color: var(--accent);
+  margin-left: 12px;
+}
+
+.byline {
+  margin-top: 12px;
+  gap: 4px 16px;
+  font-size: 15px;
+}
+
+.byline a {
+  font-size: inherit;
+  text-wrap: balance;
+}
+
+.piece .banner {
+  margin: 26px 0 32px;
+  aspect-ratio: 4.3;
+}
+
+.banner img {
+  height: 100%;
+  object-fit: cover;
+  object-position: center 19%;
+}
+
+.contents {
+  margin: 0 auto 34px;
+  border-block: 1px solid var(--line);
+}
+
+.piece summary {
+  cursor: pointer;
+  font: 500 16px/1.45 var(--display);
+  color: var(--accent);
+  padding-block: 15px;
+}
+
+.contents ol {
+  margin: 0 0 18px;
+  padding-left: 1.7em;
+}
+
+.contents li::marker {
+  font: 13px var(--mono);
+  color: var(--sub);
+}
+
+.contents a {
+  display: block;
+  padding: 4px;
+}
+
+.prose {
+  font:
+    20px/1.68 Georgia,
     serif;
 }
 
-.prose p {
-  margin: 1.25em 0;
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose :is(p, ol, ul) {
+  margin-block: 1em;
+}
+
+.prose li + li {
+  margin-top: 0.4em;
+}
+
+.prose :is(ul, ol) {
+  padding-left: 1.4em;
+}
+
+.prose li::marker {
+  color: var(--accent);
 }
 
 .prose h2 {
-  font-size: 32px;
-  margin-top: 48px;
+  margin: 2em 0 0.55em;
+  font-size: clamp(27px, 3.5vw, 32px);
+  line-height: 1.16;
 }
 
-.prose pre {
-  padding: 24px;
-  background: light-dark(#f2efe6, var(--surface));
-  overflow: auto;
-  font: 15px/1.65 var(--mono);
+.prose h3 {
+  font-size: clamp(22px, 2.7vw, 25px);
+  margin: 1.6em 0 0.55em;
+}
+
+.prose h4 {
+  font: 500 20px/1.35 var(--display);
+  margin: 1.4em 0 0.55em;
+}
+
+.prose :is(h2, h3, h4) + p {
+  margin-top: 0;
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.prose :not(pre) > code {
+  padding: 0.1em 0.25em;
+  background: var(--surface);
+  border-radius: 3px;
+  font: 0.84em/1.5 var(--mono);
+}
+
+.piece summary:hover,
+.contents a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.prose blockquote {
+  border-left: 2px solid var(--line);
+  padding-left: 1.1em;
+  margin: 1.6em 0;
+  font-size: 0.94em;
+  color: var(--sub);
+}
+
+.prose [data-callout] {
+  background: light-dark(#f2f1eb, #192838);
+  color: var(--ink);
+  padding: 1em 1.2em;
+  border-color: var(--accent);
+  font: 17px/1.6 var(--display);
+}
+
+.prose [data-callout] strong:first-child {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.prose blockquote > :first-child {
+  margin-top: 0;
+}
+
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.prose figure,
+.prose > [data-example],
+.prose > details {
+  margin: 1.6em calc(-1 * var(--gutter));
 }
 
 .prose img {
   background: light-dark(transparent, #e1e5e8);
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
   max-width: 100%;
+  margin-inline: auto;
 }
 
-.prose img + em {
-  margin-top: 9px;
-  letter-spacing: 0;
+.prose figcaption {
+  font: 15px/1.5 var(--display);
+  color: var(--sub);
+  text-wrap: pretty;
+  text-align: center;
+  margin: 12px auto 0;
+  max-width: 68ch;
+}
+
+.prose details {
+  border-block: 1px solid var(--line);
+}
+
+.prose details + details {
+  margin-top: -1.6em;
+  border-top: 0;
+}
+
+.prose details[open] {
+  padding-bottom: 16px;
+}
+
+.prose [data-toolbar] {
+  background: #19212a;
+  color: #bfcbd6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-inline: 20px;
+  font: 13px/1.5 var(--mono);
+}
+
+.prose [data-toolbar] button {
+  min-height: 44px;
+  flex-shrink: 0;
+  color: #ff936c;
+}
+
+.prose [data-toolbar] button:hover {
+  text-decoration: underline;
+}
+
+.prose pre {
+  padding: 18px 20px;
+  margin: 0;
+  overflow: auto;
+  font: 15px/1.65 var(--mono);
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prose pre code {
+  font: inherit;
+}
+
+.prose [data-highlight] {
+  box-decoration-break: clone;
+  background: #ff936c24;
+  box-shadow: -3px 0 #ff936c;
 }
 
 .next {
@@ -61,6 +274,8 @@
   border-top: 1px solid var(--line);
   display: block;
   margin-top: 54px;
+  font: 500 24px/1.25 var(--display);
+  letter-spacing: -0.025em;
 }
 
 .next .meta {
@@ -69,19 +284,35 @@
 }
 
 @media (width <= 620px) {
+  .piece .banner {
+    aspect-ratio: 3.4;
+    margin: 20px 0 24px;
+  }
+
   .prose {
     font-size: 18px;
   }
-}
 
-.prose p:has(img) + p > em:only-child {
-  display: block;
-  margin-top: -1em;
-  color: var(--sub);
-  font: 14px/1.5 var(--mono);
-}
+  .prose pre {
+    font-size: 13px;
+    padding: 14px 12px;
+  }
 
-.prose a {
-  color: var(--accent);
-  text-decoration: underline;
+  .prose [data-toolbar] {
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+
+  .tags {
+    font-size: 12px;
+    column-gap: 6px;
+  }
+
+  .tags li:not(:last-child)::after {
+    margin-left: 6px;
+  }
+
+  .byline {
+    font-size: 14px;
+  }
 }

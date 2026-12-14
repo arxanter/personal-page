@@ -1,7 +1,3 @@
-.section {
-  padding-bottom: 0;
-}
-
 .experience {
   display: grid;
   grid-template-columns: 1fr min(47.5%, 456px);

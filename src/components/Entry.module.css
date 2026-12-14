@@ -46,6 +46,18 @@
   font-size: clamp(19px, 1.8vw, 23px);
 }
 
+@media (width > 850px) {
+  .recent .art {
+    aspect-ratio: 2.8;
+  }
+
+  .recent .art img {
+    height: 100%;
+    object-fit: cover;
+    object-position: center 26%;
+  }
+}
+
 @media (width <= 850px) {
   .entry.recent {
     display: grid;
@@ -72,7 +84,7 @@
   }
 
   .recent .meta {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0;
     margin-bottom: 4px;
   }

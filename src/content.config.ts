@@ -24,8 +24,12 @@ const writing = defineCollection({
   schema: z
     .object({
       title: text,
+      shortTitle: text.optional(),
       summary: text,
+      lead: text.optional(),
+      tags: z.array(text).default([]),
       published: z.coerce.date(),
+      updated: z.coerce.date().optional(),
       kind: z.enum(['article', 'note']),
       draft: z.boolean().default(false),
       preview: z.boolean().default(false),
