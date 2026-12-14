@@ -16,6 +16,19 @@ const { sections } = Astro.props
       <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" />
     </svg>
   </summary>
+  <script is:inline>
+    // Choose the layout before the browser renders the list or the article below it.
+    {
+      const contents = document.currentScript.parentElement
+      const sidebar = matchMedia('(width >= 1150px)')
+      const updateLayout = () => {
+        contents.open = sidebar.matches
+        contents.toggleAttribute('data-compact', !sidebar.matches)
+      }
+      sidebar.addEventListener('change', updateLayout)
+      updateLayout()
+    }
+  </script>
   <nav aria-label="In this article">
     <ol>
       {sections.map(({ slug, text }) => (
@@ -32,7 +45,8 @@ const { sections } = Astro.props
   const summary = contents.querySelector('summary')!
   const label = summary.querySelector('span')!
   const nav = contents.querySelector('nav')!
-  const sidebar = matchMedia('(width >= 1150px)')
+  const isCompact = () => contents.hasAttribute('data-compact')
+  const menuOpen = () => isCompact() && contents.open
   const links = Array.from(nav.querySelectorAll('a'))
   const headings = links.map((link) =>
     document.getElementById(decodeURIComponent(link.hash.slice(1))),
@@ -40,6 +54,8 @@ const { sections } = Astro.props
   let active: HTMLAnchorElement | undefined
   let positions: number[] = []
   let bottom = 0
+  let trailHeight = 0
+  let anchorScrollY: number | undefined
 
   // Recalculate after layout changes, including expanded code and loaded images.
   function measure() {
@@ -47,22 +63,34 @@ const { sections } = Astro.props
       heading ? heading.getBoundingClientRect().top + scrollY : Infinity,
     )
     bottom = document.documentElement.scrollHeight - innerHeight - 1
+    trailHeight = parseFloat(getComputedStyle(contents).getPropertyValue('--trail-height')) || 0
     updateSection()
   }
 
   function updateSection() {
     const readingLine = scrollY + Math.max(96, innerHeight / 5)
-    const index =
-      bottom > 0 && scrollY >= bottom
-        ? links.length - 1
-        : positions.findLastIndex((top) => top <= readingLine)
-    const next = index < 0 && !sidebar.matches ? undefined : links[Math.max(0, index)]
+    let index = positions.findLastIndex((top) => top <= readingLine)
+    if (scrollY !== anchorScrollY) anchorScrollY = undefined
+    if (scrollY >= bottom || anchorScrollY !== undefined) {
+      // Several anchors can share the last scroll position on a tall screen.
+      const target = headings.findIndex((heading) => heading?.matches(':target'))
+      if (
+        target >= 0 &&
+        positions[target] >= scrollY + trailHeight &&
+        positions[target] < scrollY + innerHeight
+      ) {
+        index = target
+        // A late-loading image can move the page bottom without moving the reader.
+        anchorScrollY = scrollY
+      } else if (bottom > 0 && scrollY >= bottom) index = links.length - 1
+    }
+    const next = index < 0 && isCompact() ? undefined : links[Math.max(0, index)]
     if (next === active) return
     active?.removeAttribute('aria-current')
     active = next
     active?.setAttribute('aria-current', 'location')
     label.textContent = active?.textContent ?? 'In this article'
-    if (sidebar.matches) revealActiveLink()
+    if (contents.open) revealActiveLink()
   }
 
   function revealActiveLink() {
@@ -72,33 +100,26 @@ const { sections } = Astro.props
     else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight
   }
 
-  function updateLayout() {
-    contents.open = sidebar.matches
-    contents.toggleAttribute('data-compact', !sidebar.matches)
-    measure()
-  }
-
   contents.addEventListener('toggle', () => {
-    if (!contents.open || sidebar.matches) return
-    revealActiveLink()
+    if (contents.open) revealActiveLink()
   })
   contents.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || sidebar.matches || !contents.open) return
+    if (event.key !== 'Escape' || !menuOpen()) return
     contents.open = false
     summary.focus()
   })
   document.addEventListener('click', (event) => {
-    if (sidebar.matches || !contents.open || !(event.target instanceof Element)) return
+    if (!menuOpen() || !(event.target instanceof Element)) return
     if (!contents.contains(event.target) || event.target.closest('a')) contents.open = false
   })
   contents.addEventListener('focusout', (event) => {
-    if (!sidebar.matches && event.relatedTarget && !contents.contains(event.relatedTarget as Node))
+    if (menuOpen() && event.relatedTarget && !contents.contains(event.relatedTarget as Node))
       contents.open = false
   })
 
-  sidebar.addEventListener('change', updateLayout)
+  window.addEventListener('hashchange', updateSection)
   window.addEventListener('scroll', updateSection)
   window.addEventListener('resize', measure)
   new ResizeObserver(measure).observe(document.body)
-  updateLayout()
+  measure()
 </script>

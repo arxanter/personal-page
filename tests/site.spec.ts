@@ -104,6 +104,61 @@ test('archive links and breadcrumbs stay visible after scrolling', async ({ page
   }
 })
 
+test('mobile navigation is compact before deferred scripts run', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState !== 'interactive') return
+      const title = document.querySelector('h1')!
+      title.dataset.initialTop = String(title.getBoundingClientRect().top)
+    })
+  })
+  await page.goto('/writing/article/')
+  const title = page.locator('h1')
+  const initialTop = await title.getAttribute('data-initial-top')
+  expect(initialTop).not.toBeNull()
+  expect((await title.boundingBox())!.y).toBeCloseTo(Number(initialTop), 0)
+  await expect(page.locator('[data-contents] nav')).toBeHidden()
+})
+
+test('section links stay to the left of the first line at every width', async ({ page }) => {
+  await page.goto('/writing/article/')
+  const heading = page.locator('#post-body h2').first()
+  const link = page.locator('[data-section-link]').first()
+  await heading.evaluate((heading) => {
+    heading.textContent = 'Building a toolkit for automated checks'
+  })
+  for (const width of [320, 390, 720, 1280]) {
+    await page.setViewportSize({ width, height: 760 })
+    const title = (await heading.boundingBox())!
+    const box = (await link.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(title.x + 0.1)
+    expect(box.width).toBeGreaterThanOrEqual(32)
+    expect(box.y).toBeCloseTo(title.y, 0)
+    if (width < 720) expect(title.height).toBeGreaterThan(box.height)
+  }
+})
+
+test('the selected section stays active when several links scroll to the bottom', async ({
+  page,
+}) => {
+  for (const width of [820, 1440]) {
+    await page.setViewportSize({ width, height: 1180 })
+    await page.goto('/writing/article/#render-the-page')
+    const nav = page.locator('[data-contents]')
+    const current = nav.locator('[aria-current="location"]')
+    await expect(current).toHaveText('Render the page')
+    for (const name of ['Check the result', 'Render the page']) {
+      if (width < 1150) await nav.locator('summary').press('Enter')
+      await nav.getByRole('link', { name }).press('Enter')
+      await expect(page.locator('h2:target')).toHaveText(name)
+      await expect(current).toHaveText(name)
+      if (width < 1150) await expect(nav.locator('summary')).toHaveText(name)
+    }
+  }
+})
+
 test('article contents, examples and captions are accessible from the keyboard', async ({
   page,
 }) => {

@@ -265,20 +265,8 @@
 .prose [data-section-heading] {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-}
-
-@media screen and (width >= 720px) {
-  .prose [data-section-heading] {
-    margin-inline-start: -38px;
-  }
-}
-
-@media (width < 720px) {
-  .prose [data-section-link] {
-    order: 1;
-    margin-inline-end: -10px;
-  }
+  gap: clamp(0px, 5vw - 32px, 6px);
+  margin-inline-start: max(-38px, -5vw);
 }
 
 .prose [data-section-heading] > h2 {
@@ -293,6 +281,7 @@
   min-width: 32px;
   min-height: max(32px, 1.7em);
   border-radius: 4px;
+  outline-offset: -1px;
   text-decoration: none;
   font: 500 0.7em/1 var(--display);
 }
