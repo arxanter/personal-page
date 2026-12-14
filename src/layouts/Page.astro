@@ -1,4 +1,5 @@
 ---
+import panorama from '../assets/barcelona.png'
 import ThemePicker from '../components/ThemePicker.astro'
 import { newTab } from '../lib/links'
 
@@ -23,6 +24,10 @@ const {
 } = Astro.props
 const pageTitle = title ? title + ' · Anton Zhedik' : 'Anton Zhedik · Lead Engineer at Manychat'
 const absolute = (path: string) => Astro.site && new URL(path, Astro.site)
+const preview = absolute(image ?? panorama.src)
+const previewAlt = image
+  ? 'Abstract geometric cover for ' + title
+  : 'Barcelona’s skyline drawn in type, with the Sagrada Família, an orange sun and the beach.'
 ---
 
 <!doctype html>
@@ -47,7 +52,17 @@ const absolute = (path: string) => Astro.site && new URL(path, Astro.site)
     <meta property="og:description" content={description} />
     <meta property="og:type" content={image ? 'article' : 'website'} />
     {Astro.site && <meta property="og:url" content={absolute(Astro.url.pathname)} />}
-    {Astro.site && image && <meta property="og:image" content={absolute(image)} />}
+    {preview && (
+      <>
+        <meta property="og:image" content={preview} />
+        <meta property="og:image:alt" content={previewAlt} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content={preview} />
+        <meta name="twitter:image:alt" content={previewAlt} />
+      </>
+    )}
     <slot name="head" />
     <title>{pageTitle}</title>
   </head>

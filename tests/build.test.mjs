@@ -11,6 +11,28 @@ import { printV1 } from '../src/lib/print.ts'
 const dir = 'tests/fixtures/dist'
 const read = (file) => readFileSync(join(dir, file), 'utf8')
 
+await test('site previews use the Barcelona panorama and articles keep their own covers', async () => {
+  const site = process.env.SITE_URL
+  const home = read('index.html')
+  const preview = (html) => html.match(/property="og:image" content="([^"]+)"/)?.[1]
+  assert.match(home, /property="og:type" content="website"/)
+  assert.equal(Boolean(preview(home)), Boolean(site))
+  if (!site) return
+
+  const image = new URL(preview(home))
+  assert.equal(image.origin, new URL(site).origin)
+  const { format, width, height } = await sharp(join(dir, image.pathname)).metadata()
+  assert.deepEqual([format, width, height], ['png', 1200, 630])
+  for (const html of [home, read('writing/index.html'), read('reading/index.html')]) {
+    assert.equal(preview(html), image.href)
+    assert.ok(html.includes('name="twitter:image" content="' + image.href + '"'))
+  }
+  assert.equal(
+    preview(read('writing/article/index.html')),
+    new URL('/covers/article.png', site).href,
+  )
+})
+
 await test('article metadata uses the public origin and the full title', () => {
   const html = read('writing/article/index.html')
   const json = html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)?.[1]

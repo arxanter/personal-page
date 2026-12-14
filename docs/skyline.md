@@ -29,6 +29,8 @@ The [promenade](../src/skyline/scene/promenade.ts) uses sheared characters for t
 
 ## Check a change
 
+To refresh the site's 1200 × 630 link preview, start `npm run dev` and run `node scripts/export-preview.mjs` in another terminal with Playwright Chromium installed. The script captures a fixed daytime frame without controls. Commit the updated [PNG](../src/assets/barcelona.png) so the production build can use it without launching a browser.
+
 Start `npm run dev` and install the [Playwright browsers](development.md#checks). Run these commands in another terminal.
 
 ```sh
