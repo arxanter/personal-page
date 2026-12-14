@@ -24,21 +24,16 @@ for (const width of [390, 1280]) {
     const play = page.getByRole('button', { name: 'Play animation' })
     await play.click()
     await page.getByRole('button', { name: 'Pause animation' }).click()
-    const count = await page.locator('#slides article').count()
-    await expect(page.locator('#position')).toHaveText('1 / ' + count)
-    const next = page.getByRole('button', { name: 'Next book' })
-    await next.press('Enter')
-    await expect(next).toBeFocused()
-    await expect(page.locator('#books').getByRole('status')).toHaveText(
-      'Example volume two, book 2 of ' + count,
+    const shelf = page.getByRole('region', { name: 'Reading log' })
+    await expect(shelf.getByRole('link', { name: 'All books →' })).toHaveAttribute(
+      'href',
+      '/reading/',
     )
-    await expect(page.locator('#position')).toHaveText('2 / ' + count)
-    await page.getByRole('button', { name: 'Next book' }).press('ArrowLeft')
-    await expect(page.locator('#position')).toHaveText('1 / ' + count)
-    const bookLink = page.getByRole('link', { name: /View in reading log/ })
-    const href = await bookLink.getAttribute('href')
-    await bookLink.click()
-    await expect(page).toHaveURL(href!)
+    const bookLink = shelf.getByRole('link', { name: 'Example volume three' })
+    await expect(bookLink).toHaveAttribute('href', '/reading/#third')
+    await bookLink.press('Enter')
+    await expect(page).toHaveURL(/\/reading\/#third$/)
+    await expect(page.locator('article:target')).toContainText('The examples work well together.')
     const buy = page.getByRole('link', {
       name: 'Buy the book — Example volume three (opens in a new tab)',
     })
@@ -206,18 +201,140 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   )
 }
 
-test('a compact book without artwork fits on a narrow phone', async ({ page }) => {
-  await page.setViewportSize({ width: 366, height: 800 })
-  await page.goto('/')
-  const book = page.getByRole('region', { name: 'Recent books' }).getByRole('article')
-  await expect(book.getByRole('heading')).toHaveText('Example volume three')
-  const cover = book.locator('div[aria-hidden="true"]')
-  await expect(cover).toBeVisible()
-  expect(
-    await cover.evaluate(
-      (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
-    ),
-  ).toBe(true)
+test('recent books adapt to the available width and support keyboard navigation', async ({
+  page,
+}) => {
+  await page.goto('/#books')
+  const shelf = page.getByRole('region', { name: 'Reading log' })
+  const books = shelf.getByRole('article')
+  const position = shelf.getByRole('status')
+  const previous = shelf.getByRole('button', { name: 'Previous book' })
+  const next = shelf.getByRole('button', { name: 'Next book' })
+  for (const width of [1280, 961, 960, 768, 621, 620, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    const count = width > 960 ? 3 : 2
+    await expect(shelf.getByRole('button')).toHaveCount(count === 3 ? 0 : 2)
+    await expect(books).toHaveCount(count)
+    if (count === 2) await expect(position).toHaveText('Books 1, 2 of 3')
+    for (let i = 0; i < count; i++) {
+      await expect(books.nth(i)).toBeInViewport({ ratio: 0.99 })
+    }
+    const first = (await books.first().boundingBox())!
+    const second = (await books.nth(1).boundingBox())!
+    if (width <= 620) {
+      expect(first.x).toEqual(second.x)
+      expect(first.y + first.height).toBeLessThan(second.y)
+      const date = (await books.first().locator('time').boundingBox())!
+      expect(date.x + date.width).toBeCloseTo(first.x + first.width, 0)
+    } else {
+      expect(first.x + first.width).toBeLessThan(second.x)
+    }
+  }
+
+  await previous.press('Space')
+  await expect(position).toHaveText('Books 3, 1 of 3')
+  await expect(books.getByRole('link')).toHaveText(['Example volume one', 'Example volume three'])
+  await next.press('Enter')
+  await expect(next).toBeFocused()
+  await expect(position).toHaveText('Books 1, 2 of 3')
+  await next.press('ArrowRight')
+  await expect(position).toHaveText('Books 2, 3 of 3')
+  await books.last().getByRole('link').press('ArrowRight')
+  await expect(position).toHaveText('Books 3, 1 of 3')
+  await expect(books.last().getByRole('link')).toBeFocused()
+  await expect(books.last()).toBeInViewport({ ratio: 0.99 })
+  await books.first().getByRole('link').press('ArrowLeft')
+  await expect(position).toHaveText('Books 2, 3 of 3')
+  await expect(books.first().getByRole('link')).toBeFocused()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(books.getByRole('link')).toHaveText([
+    'Example volume three',
+    'Example volume two',
+    'Example volume one',
+  ])
+  await expect(previous).toBeHidden()
+})
+
+test('compact book arrows sit beside the heading and keep large touch targets', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+    viewport: { width: 390, height: 640 },
+  })
+  await page.goto('/#books')
+  const shelf = page.getByRole('region', { name: 'Reading log' })
+  const heading = shelf.getByRole('heading', { level: 2 })
+  const previous = shelf.getByRole('button', { name: 'Previous book' })
+  const next = shelf.getByRole('button', { name: 'Next book' })
+  const archive = shelf.getByRole('link', { name: 'All books →' })
+  for (const width of [390, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 640 })
+    const boxes = await Promise.all(
+      [heading, previous, next, archive].map(async (item) => (await item.boundingBox())!),
+    )
+    const [title, left, right, link] = boxes
+    expect(title.x + title.width).toBeLessThanOrEqual(left.x)
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x)
+    expect(right.x + right.width).toBeLessThanOrEqual(link.x)
+    for (const box of [left, right]) {
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.y + box.height / 2).toBeCloseTo(title.y + title.height / 2, 0)
+    }
+    expect(link.y + link.height / 2).toBeCloseTo(title.y + title.height / 2, 0)
+  }
+  await previous.tap({ position: { x: 3, y: 22 } })
+  await expect(shelf.getByRole('status')).toHaveText('Books 3, 1 of 3')
+  await next.tap({ position: { x: 41, y: 22 } })
+  await expect(shelf.getByRole('status')).toHaveText('Books 1, 2 of 3')
+  const card = shelf.getByRole('article').first()
+  for (const [from, to, expected] of [
+    [60, 200, '3, 1'],
+    [200, 60, '1, 2'],
+  ] as const) {
+    await card.dispatchEvent('pointerdown', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: from,
+    })
+    await card.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, clientX: to })
+    await expect(shelf.getByRole('status')).toHaveText(`Books ${expected} of 3`)
+  }
+  await page.close()
+})
+
+test('book covers and placeholders have the same 2:3 dimensions', async ({ page }) => {
+  for (const path of ['/', '/reading/']) {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.goto(path)
+    const covers = page.locator('article > [data-book-cover]')
+    await expect(covers).toHaveCount(3)
+    for (const width of [320, 390, 620, 621, 960, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      const sizes = await covers.evaluateAll((elements) =>
+        elements.map((el) => {
+          const { width, height } = el.getBoundingClientRect()
+          return {
+            width,
+            height,
+            fits: el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+          }
+        }),
+      )
+      const first = sizes[0]
+      expect(first.width).toBeGreaterThan(0)
+      expect(first.width / first.height).toBeCloseTo(2 / 3, 2)
+      for (const size of sizes) {
+        expect(size.fits).toBe(true)
+        expect(size.width).toBeCloseTo(first.width, 2)
+        expect(size.height).toBeCloseTo(first.height, 2)
+      }
+    }
+  }
 })
 
 test('engineering guides keep the last selection on top and the tabs in place', async ({
@@ -312,6 +429,14 @@ test('navigation and reading work without JavaScript', async ({ browser, baseURL
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 25, 35)')
   await expect(page.getByRole('radiogroup', { name: 'Color theme' })).toBeHidden()
   await expect(page.locator('#still')).toBeVisible()
+  await expect(page.locator('#book-controls')).toBeHidden()
+  await expect(page.getByRole('region', { name: 'Reading log' }).getByRole('article')).toHaveCount(
+    3,
+  )
+  await expect(page.getByRole('link', { name: 'Example volume three' })).toHaveAttribute(
+    'href',
+    '/reading/#third',
+  )
   const projects = page.getByRole('region', { name: 'Projects' })
   await expect(projects.getByRole('heading', { name: 'Memora', exact: true })).toBeVisible()
   await expect(projects.getByRole('link', { name: 'View Memora on GitHub' })).toHaveAttribute(
@@ -366,16 +491,17 @@ test('article pictures use the figure and text widths without JavaScript', async
   await expect(images.nth(1)).toHaveAttribute('alt', 'The preview in the text column.')
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    const widths = await images.evaluateAll(async (nodes) =>
-      Promise.all(
-        nodes.map(async (node) => {
-          const img = node as HTMLImageElement
-          await img.decode()
-          return img.clientWidth
-        }),
-      ),
-    )
-    expect(widths).toEqual(width === 1280 ? [800, 700, 480] : [343, 343, 343])
+    // With scripts disabled, Firefox can leave decode() pending after a srcset change.
+    await expect
+      .poll(() =>
+        images.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const img = node as HTMLImageElement
+            return img.complete && img.naturalWidth ? img.clientWidth : 0
+          }),
+        ),
+      )
+      .toEqual(width === 1280 ? [800, 700, 480] : [343, 343, 343])
   }
   await page.close()
 })

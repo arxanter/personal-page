@@ -29,7 +29,7 @@ The [promenade](../src/skyline/scene/promenade.ts) uses sheared characters for t
 
 ## Check a change
 
-Start `npm run dev` and install the [Playwright browsers](../README.md#checks). Run these commands in another terminal.
+Start `npm run dev` and install the [Playwright browsers](development.md#checks). Run these commands in another terminal.
 
 ```sh
 node scripts/measure-skyline.mjs

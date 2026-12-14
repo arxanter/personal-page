@@ -18,14 +18,15 @@ const draftCover =
   import.meta.env.DEV && draft && typeof cover === 'string'
     ? new URL(cover, 'http://localhost/src/content/books/' + book.id + '/').pathname
     : null
-const Reflection = book.body?.trim() ? (await render(book)).Content : undefined
+const Reflection = !compact && book.body?.trim() ? (await render(book)).Content : undefined
 ---
 
 <article id={compact ? undefined : book.id} class:list={[styles.book, compact && styles.compact]}>
   {draftCover ? (
-    <img class={styles.cover} src={draftCover} alt="" />
+    <img data-book-cover class={styles.cover} src={draftCover} alt="" />
   ) : cover ? (
     <Image
+      data-book-cover
       class={styles.cover}
       src={cover}
       alt=""
@@ -33,22 +34,22 @@ const Reflection = book.body?.trim() ? (await render(book)).Content : undefined
       widths={[144, 210, 288, 432, 630]}
       sizes={
         compact
-          ? '(max-width: 620px) 76px, 116px'
+          ? '(max-width: 620px) 54px, clamp(60px, 7vw, 82px)'
           : '(max-width: 620px) 144px, clamp(158px, 19vw, 210px)'
       }
       quality={90}
     />
   ) : (
-    <div class:list={[styles.cover, styles.placeholder]} aria-hidden="true">
+    <span data-book-cover class:list={[styles.cover, styles.placeholder]} aria-hidden="true">
       {compact ? Array.from(title)[0] : title}
-    </div>
+    </span>
   )}
   <div class:list={[shared.info, styles.info]}>
     <div class:list={[shared.meta, styles.meta]}>
       Finished <time datetime={isoDate(finished)}>{formatDate(finished)}</time>
       {draft ? ' · Draft' : ''}
     </div>
-    <h3>{title}</h3>
+    <h3>{compact ? <a href={'/reading/#' + book.id}>{title}</a> : title}</h3>
     <div class={styles.authors}>{authors}</div>
     {!compact && <p>{synopsis}</p>}
     {Reflection && (
@@ -56,11 +57,7 @@ const Reflection = book.body?.trim() ? (await render(book)).Content : undefined
         <Reflection />
       </div>
     )}
-    {compact ? (
-      <a class={shared.more} href={'/reading/#' + book.id}>
-        View in reading log →
-      </a>
-    ) : (
+    {!compact && (
       <a
         class={shared.more}
         href={purchase}

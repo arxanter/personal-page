@@ -88,7 +88,7 @@ await test('local images fit the article, retain captions and have matching AVIF
   assert.deepEqual(globSync('_astro/{preview,crop}*.{png,jpg}', { cwd: dir }), [])
 })
 
-await test('the fixture build includes filters and book controls without draft assets', () => {
+await test('the fixture build includes filters and two books without redundant navigation or draft assets', () => {
   assert.match(read('writing/article/index.html'), /A two-step build/)
   assert.equal(read('covers/article.svg'), printV1('test-article'))
   assert(existsSync(join(dir, 'covers/article.png')))
@@ -107,7 +107,10 @@ await test('the fixture build includes filters and book controls without draft a
     [...reading.matchAll(/<time datetime="([^"]+)"/g)].map((match) => match[1]),
     ['2025-02-05', '2024-06-02'],
   )
-  assert.match(read('index.html'), /id="book-controls"/)
+  const home = read('index.html')
+  assert.match(home, /href="\/reading\/#third"/)
+  assert.match(home, /href="\/reading\/#first"/)
+  assert.doesNotMatch(home, /id="book-controls"/)
   assert.match(read('writing/index.html'), /id="writing-filters"/)
   assert.match(read('writing/output/index.html'), /Inspect the output/)
   assert(!existsSync(join(dir, 'writing/note')))

@@ -1,69 +1,111 @@
-.controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 18px;
+.heading:has(.controls) {
+  gap: 12px;
 }
 
-.position {
-  font: 12px/1.55 var(--mono);
-  color: var(--sub);
-  letter-spacing: 0.045em;
+.heading a {
+  margin-left: auto;
+}
+
+.controls {
+  display: flex;
+  margin-block: -4px;
 }
 
 .controls button {
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  color: var(--ink);
   width: 44px;
   height: 44px;
 }
 
-.controls button:hover {
-  border-color: currentcolor;
+.controls svg {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.slides {
+.controls button:first-child svg {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .controls button:hover svg {
+    box-shadow: inset 0 0 0 1px currentcolor;
+  }
+}
+
+@media (hover: none) {
+  .controls button:hover:not(:active) {
+    color: inherit;
+  }
+}
+
+.books {
+  --visible: 3;
+
   display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc(94% / 3);
+  gap: 3%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 8px;
+  padding: 10px 8px 24px;
+  margin: -10px -8px -24px;
 }
 
-.shelf {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 20px;
+.heading:has(.controls:not([hidden])) + .books {
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
 }
 
-@media (width <= 850px) {
-  .shelf {
-    grid-template-columns: 1fr;
-    row-gap: 6px;
+.books article {
+  scroll-snap-align: start;
+}
+
+.books article[inert] {
+  visibility: hidden;
+}
+
+@media (width <= 960px) {
+  .books {
+    --visible: 2;
+
+    grid-auto-columns: 48%;
+    gap: 4%;
   }
 }
 
 @media (width <= 620px) {
-  .controls {
-    grid-area: 1/1;
-    place-self: end end;
-    z-index: 1;
-    gap: 10px;
+  .books {
+    grid-template-rows: repeat(2, 1fr);
+    grid-auto-columns: 100%;
+    gap: 16px 24px;
   }
 
-  .slides {
-    grid-area: 1/1;
-  }
-
-  .controls button {
-    width: 38px;
-    height: 38px;
+  .books:has(article:only-child) {
+    grid-template-rows: auto;
   }
 }
 
-@media (width <= 365px) {
-  .controls {
-    grid-area: auto;
-    justify-self: start;
+@media (width <= 420px) {
+  .heading:has(.controls) {
+    gap: 4px;
+  }
+
+  .heading:has(.controls:not([hidden])) h2 {
+    font-size: clamp(21px, 14vw - 24px, 29px);
+  }
+}
+
+@media (width <= 360px) {
+  .heading a {
+    font-size: 14px;
+  }
+}
+
+@media (width <= 620px) and (scripting: none) {
+  .books {
+    grid-auto-flow: row;
+    grid-template-rows: none;
   }
 }

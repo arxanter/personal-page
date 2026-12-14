@@ -10,78 +10,140 @@ interface Props {
 const { books } = Astro.props
 ---
 
-<section id="books">
-  <div class={shared.between}>
-    <h2>Reading log</h2>
+<section id="books" aria-labelledby="books-title">
+  <div class:list={[shared.between, styles.heading]}>
+    <h2 id="books-title">Reading log</h2>
+    {books.length > 2 && (
+      <div
+        id="book-controls"
+        class={styles.controls}
+        role="group"
+        aria-label="Book navigation"
+        hidden
+      >
+        {['Previous book', 'Next book'].map((label) => (
+          <button aria-controls="recent-books" aria-label={label}>
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M9 16h14M17 10l6 6-6 6" />
+            </svg>
+          </button>
+        ))}
+        <span class={shared.announcement} role="status" aria-atomic="true"></span>
+      </div>
+    )}
     <a class={shared.more} href="/reading/">
       All books →
     </a>
   </div>
-  <div class={styles.shelf} role="region" aria-label="Recent books">
-    <div id="slides" class={styles.slides}>
-      {books.map((book) => (
-        <Book book={book} compact />
-      ))}
-    </div>
-    {books.length > 1 && (
-      <div class={styles.controls} id="book-controls" hidden>
-        <button aria-controls="slides" id="prev" aria-label="Previous book">
-          ←
-        </button>
-        <span id="position" class={styles.position} aria-hidden="true"></span>
-        <span role="status" class={shared.announcement}></span>
-        <button aria-controls="slides" id="next" aria-label="Next book">
-          →
-        </button>
-      </div>
-    )}
+  <div id="recent-books" class={styles.books} tabindex="-1">
+    {books.map((book) => (
+      <Book book={book} compact />
+    ))}
   </div>
 </section>
 <script>
   const controls = document.querySelector<HTMLElement>('#book-controls')
   if (controls) {
-    const shelf = controls.parentElement!
-    shelf.setAttribute('aria-roledescription', 'carousel')
-    const books = shelf.querySelectorAll<HTMLElement>('#slides > article')
-    const status = controls.querySelector('[role="status"]')!
-    const position = controls.querySelector('#position')!
-    let current = 0
-    function move(delta: number) {
-      current = (current + delta + books.length) % books.length
-      for (const [i, book] of books.entries()) {
-        book.inert = i !== current
-        book.style.visibility = i === current ? 'visible' : 'hidden'
-      }
-      const title = books[current].querySelector('h3')!.textContent
-      status.textContent = `${title}, book ${current + 1} of ${books.length}`
-      position.textContent = `${current + 1} / ${books.length}`
+    const shelf = document.querySelector<HTMLElement>('#recent-books')!
+    const books = [...shelf.querySelectorAll('article')]
+    const [previous, next] = controls.querySelectorAll('button')
+    const position = controls.querySelector('[role="status"]')!
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+    let visible = 0
+
+    function sync() {
+      const current = [...shelf.querySelectorAll('article')]
+      for (const [i, book] of current.entries()) book.inert = i >= visible
+      const numbers = current.slice(0, visible).map((book) => books.indexOf(book) + 1)
+      position.textContent = `Books ${numbers.join(', ')} of ${books.length}`
     }
-    const next = shelf.querySelector<HTMLButtonElement>('#next')!
-    shelf.querySelector<HTMLButtonElement>('#prev')!.onclick = () => move(-1)
+
+    const layout = () => {
+      const count = Number(getComputedStyle(shelf).getPropertyValue('--visible'))
+      if (visible === count) return
+      visible = count
+      const focused = shelf.querySelector<HTMLElement>('a:focus')
+      controls.hidden = books.length <= visible
+      if (controls.hidden && shelf.firstElementChild !== books[0]) shelf.append(...books)
+      if (focused && shelf.children[visible]?.contains(focused))
+        shelf.append(shelf.firstElementChild!)
+      sync()
+      focused?.focus({ preventScroll: true })
+    }
+
+    const move = (step: number) => {
+      if (controls.hidden) return
+      // Rotate the originals so the visual and keyboard orders stay in sync.
+      if (step > 0) shelf.append(shelf.firstElementChild!)
+      else shelf.prepend(shelf.lastElementChild!)
+      sync()
+      if (!reducedMotion.matches) {
+        shelf.animate(
+          [
+            { transform: `translateX(${step * 12}px)`, opacity: 0.65 },
+            { transform: 'none', opacity: 1 },
+          ],
+          {
+            duration: 160,
+            easing: 'ease-out',
+          },
+        )
+      }
+    }
+
+    previous.onclick = () => move(-1)
     next.onclick = () => move(1)
+    controls.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') move(-1)
+      if (event.key === 'ArrowRight') move(1)
+    })
     shelf.addEventListener('keydown', (event) => {
-      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
-      if (event.target instanceof Element && event.target.closest('#slides article'))
-        next.focus({ preventScroll: true })
-      move(event.key === 'ArrowLeft' ? -1 : 1)
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      const current = books.findIndex((book) => book.contains(document.activeElement))
+      if (current < 0) return
+      const step = event.key === 'ArrowLeft' ? -1 : 1
+      const target = books[(current + step + books.length) % books.length]
+      if (target.inert) move(step)
+      target.querySelector('a')!.focus()
     })
-    let start: Touch | undefined
-    shelf.addEventListener(
-      'touchstart',
-      (event) => {
-        start = event.touches[0]
-      },
-      { passive: true },
-    )
-    shelf.addEventListener('touchend', (event) => {
-      if (!start) return
-      const end = event.changedTouches[0]
-      const dx = end.clientX - start.clientX
-      if (Math.abs(dx) > Math.max(50, Math.abs(end.clientY - start.clientY) * 1.5))
-        move(dx < 0 ? 1 : -1)
+
+    let start: PointerEvent | undefined
+    shelf.addEventListener('pointerdown', (event) => {
+      if (event.isPrimary && event.pointerType !== 'mouse') start = event
+    })
+    shelf.addEventListener('pointercancel', () => (start = undefined))
+    shelf.addEventListener('pointerup', (event) => {
+      if (start?.pointerId !== event.pointerId) return
+      const dx = event.clientX - start.clientX
+      const dy = event.clientY - start.clientY
       start = undefined
+      if (Math.abs(dx) > Math.max(36, Math.abs(dy))) move(dx < 0 ? 1 : -1)
     })
-    move(0)
-    controls.hidden = false
+
+    // A trackpad swipe produces a stream of wheel events, including momentum.
+    let wheelDistance = 0
+    let lastWheel = 0
+    shelf.addEventListener('wheel', (event) => {
+      if (controls.hidden || event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY))
+        return
+      event.preventDefault()
+      if (event.timeStamp - lastWheel > 160) wheelDistance = 0
+      lastWheel = event.timeStamp
+      if (Math.abs(wheelDistance) >= 36) return
+      wheelDistance += event.deltaX
+      if (Math.abs(wheelDistance) >= 36) move(Math.sign(wheelDistance))
+    })
+
+    layout()
+    window.addEventListener('resize', layout)
   }
 </script>
