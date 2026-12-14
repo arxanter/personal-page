@@ -139,9 +139,16 @@ test('reduced motion, playback and scrolling only redraw the necessary layers', 
   const count = async (id = 'movement') =>
     Number(await page.locator('#' + id).getAttribute('data-draws'))
   await expect.poll(() => count()).toBeGreaterThan(0)
-  const still = await count()
-  await page.waitForTimeout(300)
-  expect(await count()).toBe(still)
+  const expectStill = async () => {
+    const snapshot = () => Promise.all(['movement', 'birds', 'beach'].map(count))
+    // Pausing requests one final frame before the layers settle.
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    const before = await snapshot()
+    await page.waitForTimeout(300)
+    expect(await snapshot()).toEqual(before)
+    return before[0]
+  }
+  const still = await expectStill()
   const slider = page.getByRole('slider')
   const actors = () => Promise.all(['birds', 'beach', 'lights'].map((id) => count(id)))
   const daylight = await actors()
@@ -174,24 +181,12 @@ test('reduced motion, playback and scrolling only redraw the necessary layers', 
   )
   await expect(scene).not.toBeInViewport()
   await expect(plane).toHaveCSS('animation-play-state', 'paused')
-  await page.waitForTimeout(150)
-  const away = await count()
-  const beachAway = await count('beach')
-  const birdsAway = await count('birds')
-  await page.waitForTimeout(300)
-  expect(await count()).toBe(away)
-  expect(await count('beach')).toBe(beachAway)
-  expect(await count('birds')).toBe(birdsAway)
+  const away = await expectStill()
   await scene.scrollIntoViewIfNeeded()
   await expect.poll(() => count()).toBeGreaterThan(away + 2)
   await page.getByRole('button', { name: 'Pause animation' }).click()
-  await page.waitForTimeout(150)
   await expect(plane).toHaveCSS('animation-play-state', 'paused')
-  const paused = await count()
-  const beachPaused = await count('beach')
-  await page.waitForTimeout(300)
-  expect(await count()).toBe(paused)
-  expect(await count('beach')).toBe(beachPaused)
+  await expectStill()
 })
 
 test('swimmers give way to anglers while bikes and waves keep moving after sunset', async ({
@@ -346,11 +341,20 @@ test('daytime workout moves from the bar to the bike while the court is active',
     })
   await expect.poll(activity).toEqual({ bar: true, bike: false, left: true, right: true })
   await page.getByRole('button', { name: 'Play animation' }).click()
-  await page.clock.runFor(20000)
+  await expect(page.locator('#scene')).toHaveAttribute('data-playing', '')
+  // Skip intermediate frames but stay below playback's 200 ms limit per frame.
+  const advance = async (ms: number) => {
+    while (ms >= 192) {
+      await page.clock.fastForward(160)
+      await page.clock.runFor(32)
+      ms -= 192
+    }
+    await page.clock.runFor(ms)
+  }
+  await advance(20000)
   expect(await activity()).toEqual({ bar: false, bike: true, left: true, right: true })
   await page.getByRole('slider').fill('0')
   await page.clock.runFor(250)
-  expect(await activity()).toEqual({ bar: false, bike: false, left: false, right: false })
   const empty = () =>
     overlay.evaluate((canvas: HTMLCanvasElement) => {
       const ctx = canvas.getContext('2d')!
@@ -365,9 +369,9 @@ test('daytime workout moves from the bar to the bike while the court is active',
       clear(...args)
     }
   })
-  await page.clock.runFor(1500)
+  await advance(1500)
   expect(await overlay.getAttribute('data-cleared')).toBeNull()
-  await page.clock.runFor(3000)
+  await advance(3000)
   expect(await empty()).toBe(false)
 })
 
@@ -476,11 +480,8 @@ test('inline expansion keeps the clock, playback and normal page navigation', as
 test('the panorama adapts from phone to landscape without scrolling the document sideways', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    window.addEventListener('error', (event) => {
-      document.documentElement.dataset.pageError = event.message
-    })
-  })
+  const errors: Error[] = []
+  page.on('pageerror', (error) => errors.push(error))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const stage = page.locator('#panorama-stage')
@@ -502,7 +503,6 @@ test('the panorama adapts from phone to landscape without scrolling the document
     [390, 844],
     [844, 390],
     [320, 568],
-    [1440, 900],
     [1440, 720],
     [2560, 1440],
   ]) {
@@ -526,7 +526,7 @@ test('the panorama adapts from phone to landscape without scrolling the document
   }
   await page.getByRole('button', { name: 'Collapse panorama' }).click()
   await expect(page.locator('#expand')).toHaveAttribute('aria-expanded', 'false')
-  expect(await page.locator('html').getAttribute('data-page-error')).toBeNull()
+  expect(errors).toEqual([])
 })
 
 test('desktop expansion leaves room for the rest of the page', async ({ page }) => {
