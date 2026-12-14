@@ -50,6 +50,27 @@ const { books } = Astro.props
   </div>
 </section>
 <script>
+  function prepareCovers(shelf: HTMLElement) {
+    const { connection } = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string }
+    }
+    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return
+
+    // Let the browser select the same responsive source the card will display.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        for (const image of shelf.querySelectorAll<HTMLImageElement>('article[inert] img')) {
+          image.fetchPriority = 'low'
+          image.loading = 'eager'
+        }
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(shelf)
+  }
+
   const controls = document.querySelector<HTMLElement>('#book-controls')
   if (controls) {
     const shelf = document.querySelector<HTMLElement>('#recent-books')!
@@ -145,5 +166,6 @@ const { books } = Astro.props
 
     layout()
     window.addEventListener('resize', layout)
+    window.addEventListener('load', () => prepareCovers(shelf), { once: true })
   }
 </script>

@@ -1,5 +1,45 @@
 import { test, expect } from '@playwright/test'
 
+test('hidden covers load at low priority as the reader approaches the shelf', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 480 })
+  await page.goto('/')
+  const cover = page
+    .locator('#recent-books article')
+    .filter({ hasText: 'Example volume one' })
+    .locator('img')
+  await expect(cover).toHaveAttribute('loading', 'lazy')
+  await expect(cover).toHaveJSProperty('naturalWidth', 0)
+  await page.locator('#recent-books').scrollIntoViewIfNeeded()
+  await expect(cover).toHaveAttribute('fetchpriority', 'low')
+  await expect
+    .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
+  await expect(cover).toBeHidden()
+  await page.getByRole('button', { name: 'Next book' }).press('Enter')
+  await expect(cover).toBeVisible()
+})
+
+test('data saver leaves hidden covers lazy until the reader turns the carousel', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 640 })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  })
+  await page.goto('/#books')
+  const cover = page
+    .locator('#recent-books article')
+    .filter({ hasText: 'Example volume one' })
+    .locator('img')
+  await expect(page.getByRole('button', { name: 'Next book' })).toBeInViewport()
+  await expect(cover).toHaveAttribute('loading', 'lazy')
+  await expect(cover).toHaveJSProperty('naturalWidth', 0)
+  await page.getByRole('button', { name: 'Next book' }).click()
+  await expect
+    .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
+})
+
 test('recent books adapt to the available width and support keyboard navigation', async ({
   page,
 }) => {
@@ -14,7 +54,7 @@ test('recent books adapt to the available width and support keyboard navigation'
     const count = width > 960 ? 3 : 2
     await expect(shelf.getByRole('button')).toHaveCount(count === 3 ? 0 : 2)
     await expect(books).toHaveCount(count)
-    // The first card has a placeholder. Only visible covers should request images.
+    // The first card has a placeholder.
     await expect(shelf.locator('article img:visible')).toHaveCount(count - 1)
     if (count === 2) await expect(position).toHaveText('Books 1, 2 of 3')
     for (let i = 0; i < count; i++) {
