@@ -19,7 +19,7 @@ export function printV1(seed: string) {
   function circle(x: number, y: number, r: number, color: string) {
     svg += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + color + '"/>'
   }
-  function line(a: number, b: number, c: number, d: number, stroke = ink, weight = 2) {
+  function line(a: number, b: number, c: number, d: number, stroke: string, weight: number) {
     svg +=
       '<path d="M' +
       [a, b] +
@@ -42,7 +42,7 @@ export function printV1(seed: string) {
         } else circle(px, py, 1.6, ink)
       }
   }
-  function ring(x: number, y: number, r: number, color: string, width = 2) {
+  function ring(x: number, y: number, r: number, color: string, width: number) {
     svg +=
       '<circle cx="' +
       x +

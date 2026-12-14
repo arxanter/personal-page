@@ -16,7 +16,7 @@ const label = recent && kind === 'article' ? (tags[0] ?? kind) : kind
 
 <a
   aria-labelledby={'post-' + post.id}
-  class:list={[styles.entry, Heading === 'h2' ? styles.archive : styles.recent]}
+  class:list={[styles.entry, recent ? styles.recent : styles.archive]}
   href={'/writing/' + post.id + '/'}
 >
   <div class:list={[shared.print, styles.art]}>
@@ -28,12 +28,12 @@ const label = recent && kind === 'article' ? (tags[0] ?? kind) : kind
       height="480"
     />
   </div>
-  <div class:list={[shared.info, styles.info]}>
+  <div class={shared.info}>
     <div class:list={[shared.meta, styles.meta]}>
       {label} <span>/</span> <time datetime={isoDate(published)}>{formatDate(published)}</time>
       {draft ? ' · Draft' : preview ? ' · Preview' : ''}
     </div>
     <Heading id={'post-' + post.id}>{recent ? (shortTitle ?? title) : title}</Heading>
-    <p>{summary}</p>
+    {!recent && <p>{summary}</p>}
   </div>
 </a>

@@ -116,9 +116,3 @@ h3 {
     font-size: 40px;
   }
 }
-
-@media (width <= 400px) {
-  h2 {
-    font-size: 29px;
-  }
-}

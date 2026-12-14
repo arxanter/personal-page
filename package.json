@@ -6,20 +6,14 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
-    "build:ci": "npm run format:check && npm run lint && npm run check && npm run build && npm run test:after-build",
-    "deploy": "wrangler deploy",
-    "preview": "astro preview",
     "new": "node scripts/new.mjs",
-    "hooks:install": "lefthook install",
     "format": "oxfmt --write .",
-    "format:check": "oxfmt --check .",
-    "lint": "astro sync && oxlint --deny-warnings . && stylelint \"src/**/*.css\" --max-warnings 0",
-    "check": "astro check && tsc --noEmit",
-    "test": "npm run build && npm run test:after-build",
-    "test:after-build": "(cd tests/fixtures && astro build) && node --test tests/*.test.mjs",
+    "check": "oxfmt --check . && astro check && oxlint --deny-warnings . && stylelint \"src/**/*.css\" --max-warnings 0",
+    "test": "(cd tests/fixtures && astro build) && node --test \"tests/*.test.mjs\"",
     "test:e2e": "playwright test",
-    "verify": "npm run build:ci"
+    "verify": "npm run check && npm test",
+    "build": "astro build && node --test tests/production.mjs",
+    "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.5.0",
@@ -42,8 +36,7 @@
     "stylelint": "18.2.0",
     "stylelint-config-css-modules": "4.7.0",
     "stylelint-config-standard": "41.1.0",
-    "typescript": "6.0.3",
-    "wrangler": "4.171.1"
+    "typescript": "6.0.3"
   },
   "engines": {
     "node": "26.x",

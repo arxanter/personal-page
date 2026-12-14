@@ -9,7 +9,7 @@ pre-commit:
       stage_fixed: true
     # Astro Check generates the content types required by type-aware Oxlint.
     - name: types
-      run: npm run check
+      run: node_modules/.bin/astro check
     - group:
         parallel: true
         jobs:

@@ -201,12 +201,6 @@
   min-width: 0;
 }
 
-.hero img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (width >= 851px) {
   .hero:has([data-expanded]) {
     row-gap: 0;

@@ -38,10 +38,6 @@
   font-size: clamp(24px, 2.4vw, 32px);
 }
 
-.recent .info p {
-  display: none;
-}
-
 .recent h3 {
   font-size: clamp(19px, 1.8vw, 23px);
 }
@@ -84,7 +80,6 @@
   }
 
   .recent .meta {
-    font-size: 11px;
     letter-spacing: 0;
     margin-bottom: 4px;
   }

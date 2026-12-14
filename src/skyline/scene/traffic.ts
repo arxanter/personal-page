@@ -8,7 +8,7 @@ export function traffic() {
     late: Math.random() * 720,
   }
 }
-export type Traffic = ReturnType<typeof traffic>
+type Traffic = ReturnType<typeof traffic>
 
 const sizes = [1, 3, 2, 1, 4, 2, 3, 1]
 const opposite = [2, 0, 1, 1, 0, 2, 1, 0]
