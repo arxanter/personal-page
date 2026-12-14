@@ -240,28 +240,42 @@
   background-color: var(--accent);
 }
 
-@media (width <= 470px) {
+@media (width <= 520px) {
+  .caption,
   .panorama[data-expanded] .caption {
     font-size: 10px;
-    padding: 4px 5px 4px 12px;
     gap: 7px;
+  }
+
+  .panorama[data-expanded] .caption {
+    padding: 4px 5px 4px 12px;
     width: calc(100% - 12px);
   }
 }
 
 @media (width <= 350px) {
+  .caption,
   .panorama[data-expanded] .caption {
-    gap: 4px;
+    gap: 5px;
   }
 }
 
-.caption output {
+.clock {
+  display: grid;
+  justify-items: center;
+  line-height: 1.3;
+}
+
+.clock output {
+  font-size: calc(1em + 3px);
   font-weight: 600;
   color: var(--ink);
 }
 
 .slider[type='range'] {
   --twilight: light-dark(#304667, #7b98c0);
+  --handle: var(--bg) url('../assets/time-slider.svg') center / 12px 7px no-repeat;
+  --ring: 0 0 0 1px var(--ink);
 
   appearance: none;
   min-width: 40px;
@@ -272,7 +286,16 @@
   cursor: ew-resize;
 }
 
+@media (hover: hover) {
+  .slider[type='range']:hover {
+    --ring: 0 0 0 1px var(--accent);
+  }
+}
+
+.slider[type='range']:active,
 .slider[type='range']:focus-visible {
+  --ring: 0 0 0 2px var(--accent);
+
   outline: none;
 }
 
@@ -290,30 +313,22 @@
 
 .slider::-webkit-slider-thumb {
   appearance: none;
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--bg);
-  border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
-  margin-top: -5px;
+  width: 20px;
+  height: 15px;
+  border: none;
+  border-radius: 10px;
+  background: var(--handle);
+  box-shadow: var(--ring);
+  margin-top: -6px;
 }
 
 .slider::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--bg);
-  border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-
-.slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-.slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 2px var(--accent);
+  width: 20px;
+  height: 15px;
+  border: none;
+  border-radius: 10px;
+  background: var(--handle);
+  box-shadow: var(--ring);
 }
 
 @media (forced-colors: active) {
@@ -331,12 +346,12 @@
 
   .slider::-webkit-slider-thumb {
     background: Highlight;
-    border-color: Canvas;
+    border: 2px solid Canvas;
   }
 
   .slider::-moz-range-thumb {
     background: Highlight;
-    border-color: Canvas;
+    border: 2px solid Canvas;
   }
 }
 
@@ -372,11 +387,4 @@
 .live:disabled {
   color: var(--sub);
   cursor: default;
-}
-
-@media (width <= 440px) {
-  .caption {
-    gap: 9px;
-    font-size: 10px;
-  }
 }
