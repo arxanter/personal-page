@@ -237,8 +237,11 @@ test('section links work on touch when clipboard access is denied', async ({
   await expect(nav).toBeHidden()
   await expect(toggle).toHaveText('Render the page')
   const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await expect(trail.getByText('/', { exact: true })).toBeVisible()
   const trailBox = await trail.boundingBox()
-  expect((await toggle.boundingBox())!.y).toBeGreaterThanOrEqual(trailBox!.y + trailBox!.height)
+  const toggleBox = await toggle.boundingBox()
+  expect(toggleBox!.x).toBeGreaterThan(trailBox!.x + trailBox!.width)
+  expect(Math.abs(toggleBox!.y - trailBox!.y)).toBeLessThan(4)
   await toggle.tap()
   await expect(nav.locator('[aria-current]')).toHaveText('Render the page')
   await toggle.tap()
@@ -466,45 +469,43 @@ test('book covers and placeholders have the same 2:3 dimensions', async ({ page 
   }
 })
 
-test('engineering guides keep the last selection on top and the tabs in place', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 800 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/#experience')
-  const guides = page.getByRole('radiogroup', { name: 'Engineering guides' })
-  const tabs = guides.locator('label')
-  const stack = () =>
-    guides
-      .locator('[data-guide]')
-      .evaluateAll((sheets) =>
-        sheets
-          .sort((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex))
-          .map((sheet) => sheet.getAttribute('data-guide')),
-      )
-  const positions = () =>
-    tabs.evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().x))
-  const initial = await positions()
-  await expect(guides.locator('dt:visible')).toHaveText([
-    'Architecture',
-    'Code style',
-    'Observability',
-  ])
-  for (const topic of ['Guides', 'Agreements']) {
-    await tabs.filter({ hasText: topic }).click()
-  }
-  await expect.poll(stack).toEqual(['Agreements', 'Guides', 'Standards'])
-  await expect(guides.getByRole('radio', { name: 'Agreements' })).toBeChecked()
-  await expect(guides.locator('dt:visible')).toHaveText([
-    'Testing',
-    'Releases',
-    'Technical decisions',
-  ])
-  await guides.getByRole('radio', { name: 'Agreements' }).press('ArrowRight')
-  await expect.poll(stack).toEqual(['Guides', 'Agreements', 'Standards'])
-  await expect(guides.locator('dt:visible')).toHaveText(['Tools and libraries', 'AI skills'])
-  expect(await positions()).toEqual(initial)
-})
+for (const width of [390, 1280]) {
+  test(
+    'engineering guides switch without moving tabs or the tech stack at ' + width + 'px',
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.goto('/#experience')
+      const guides = page.getByRole('radiogroup', { name: 'Engineering guides' })
+      const tabs = guides.locator('label')
+      const terms = guides.locator('dt:visible')
+      const layout = () =>
+        guides.evaluate((group) => {
+          const top = group.getBoundingClientRect().top
+          return {
+            tabs: Array.from(group.querySelectorAll('label'), (label) => {
+              const box = label.getBoundingClientRect()
+              return [box.x, box.y - top, box.width, box.height]
+            }),
+            next: document.querySelector('#experience details')!.getBoundingClientRect().top - top,
+          }
+        })
+      const initial = await layout()
+      await expect(terms).toHaveText(['Architecture', 'Code style', 'Observability'])
+      await tabs.filter({ hasText: 'Guides' }).click()
+      await expect(terms).toHaveText(['Tools and libraries', 'AI skills'])
+      expect(await layout()).toEqual(initial)
+      await tabs.filter({ hasText: 'Agreements' }).click()
+      const agreements = guides.getByRole('radio', { name: 'Agreements' })
+      await expect(agreements).toBeChecked()
+      await expect(terms).toHaveText(['Testing', 'Releases', 'Technical decisions'])
+      await agreements.press('ArrowRight')
+      await expect(guides.getByRole('radio', { name: 'Guides' })).toBeFocused()
+      await expect(terms).toHaveText(['Tools and libraries', 'AI skills'])
+      expect(await layout()).toEqual(initial)
+    },
+  )
+}
 
 test('mobile footer keeps theme and links on one row', async ({ page }) => {
   await page.goto('/writing/')

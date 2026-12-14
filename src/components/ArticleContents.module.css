@@ -94,19 +94,34 @@
 }
 
 .contents[data-compact] {
-  position: sticky;
-  top: var(--trail-height);
-  z-index: 1;
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
-  background: var(--bg);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  border: none;
+}
+
+.contents[data-compact] summary {
+  height: 44px;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.contents[data-compact] summary::before {
+  content: '';
+  height: 18px;
+  border-left: 1px solid var(--line);
+  margin-right: 6px;
+}
+
+.contents[data-compact] summary span {
+  flex: 1;
 }
 
 .contents[data-compact] nav {
   position: absolute;
   inset: 100% 0 auto;
-  padding-inline: var(--gutter);
-  max-height: min(60dvh, 26rem, 100dvh - var(--trail-height) - 64px);
+  padding-inline: var(--nav-inset);
+  max-height: min(70dvh, 29rem);
   overflow: auto;
   overscroll-behavior: contain;
   border-block: 1px solid var(--line);

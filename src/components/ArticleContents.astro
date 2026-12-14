@@ -51,7 +51,7 @@ const { sections } = Astro.props
   }
 
   function updateSection() {
-    const readingLine = scrollY + Math.max(128, innerHeight / 5)
+    const readingLine = scrollY + Math.max(96, innerHeight / 5)
     const index =
       bottom > 0 && scrollY >= bottom
         ? links.length - 1
@@ -80,8 +80,6 @@ const { sections } = Astro.props
 
   contents.addEventListener('toggle', () => {
     if (!contents.open || sidebar.matches) return
-    if (nav.getBoundingClientRect().bottom > innerHeight)
-      contents.scrollIntoView({ block: 'start' })
     revealActiveLink()
   })
   contents.addEventListener('keydown', (event) => {
