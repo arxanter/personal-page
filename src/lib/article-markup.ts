@@ -46,10 +46,21 @@ function element(
 export const articleMarkup: HastPluginDefinition = {
   name: 'article-markup',
   element: {
-    filter: ['p', 'pre', 'blockquote'],
+    filter: ['h2', 'p', 'pre', 'blockquote'],
     visit(node, ctx) {
       const kind = ctx.data.astro?.frontmatter.kind
       if (kind !== 'article' && kind !== 'note') return
+
+      if (node.tagName === 'h2') {
+        const { id } = node.properties
+        if (typeof id !== 'string' || !id) return
+        const link = element('a', '#', {
+          href: '#' + encodeURIComponent(id),
+          ariaLabel: 'Link to ' + ctx.textContent(node),
+          dataSectionLink: '',
+        })
+        return element('div', [link, node], { dataSectionHeading: '' })
+      }
 
       if (node.tagName === 'p') {
         const [image] = node.children

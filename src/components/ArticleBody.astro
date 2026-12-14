@@ -2,6 +2,7 @@
 import { Image, getImage } from 'astro:assets'
 
 import type { Post } from '../lib/content'
+import { externalLinks } from '../lib/links'
 
 interface Props {
   post: Post
@@ -9,7 +10,7 @@ interface Props {
 const { post } = Astro.props
 const { pictures } = post.data
 const html = await Astro.slots.render('default')
-const parts = html.split(/<!--article-picture:(\d+)-->/)
+const parts = externalLinks(html, Astro.site ?? Astro.url).split(/<!--article-picture:(\d+)-->/)
 ---
 
 {parts.map(async (part, index) => {

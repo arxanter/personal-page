@@ -6,6 +6,7 @@ import Shelf from '../components/Shelf.astro'
 import Skyline from '../components/Skyline.astro'
 import Page from '../layouts/Page.astro'
 import { getPosts, getBooks } from '../lib/content'
+import { newTab } from '../lib/links'
 
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
@@ -47,13 +48,13 @@ const [posts, books] = await Promise.all([getPosts(), getBooks()])
         </p>
       </div>
       <div class={styles.actions} id="contacts">
-        <a href="https://github.com/arxanter" target="_blank" rel="noopener">
+        <a href="https://github.com/arxanter" {...newTab}>
           <svg aria-hidden="true">
             <use href="#github" />
           </svg>
           GitHub
         </a>
-        <a href="https://www.linkedin.com/in/antonzhedik" target="_blank" rel="noopener">
+        <a href="https://www.linkedin.com/in/antonzhedik" {...newTab}>
           <svg aria-hidden="true">
             <use href="#linkedin" />
           </svg>

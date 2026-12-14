@@ -81,9 +81,33 @@ for (const width of [390, 1280]) {
   })
 }
 
+test('archive links and breadcrumbs stay visible after scrolling', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 480 })
+    for (const path of ['/writing/', '/reading/#second', '/writing/article/#render-the-page']) {
+      await page.goto(path)
+      const article = path.startsWith('/writing/article/')
+      const navigation = article
+        ? page.getByRole('navigation', { name: 'Breadcrumb' })
+        : page.getByRole('banner')
+      if (!path.includes('#')) await page.evaluate(() => window.scrollTo(0, 300))
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+      await expect(navigation).toBeInViewport({ ratio: 1 })
+      if (path.includes('#')) {
+        const target = await page.locator(':target').boundingBox()
+        const bar = await navigation.boundingBox()
+        expect(target!.y).toBeGreaterThan(bar!.y + bar!.height)
+      }
+      await navigation.getByRole('link', { name: /Home/ }).press('Enter')
+      await expect(page).toHaveURL('/')
+    }
+  }
+})
+
 test('article contents, examples and captions are accessible from the keyboard', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const card = page.getByRole('link', { name: 'Building in two steps' })
   await expect(card).toContainText('Builds')
@@ -99,9 +123,31 @@ test('article contents, examples and captions are accessible from the keyboard',
     'The build turns one file into a page.',
   )
   await expect(page.getByRole('img', { name: 'A source file points to a page.' })).toBeVisible()
-  await page.getByText('In this article', { exact: true }).press('Enter')
-  await page.getByRole('link', { name: 'Render the page' }).press('Enter')
+  const contents = page.getByRole('navigation', { name: 'In this article' })
+  const renderSection = contents.getByRole('link', { name: 'Render the page' })
+  await expect(contents).toBeHidden()
+  const contentsToggle = page.locator('[data-contents] > summary')
+  await expect(contentsToggle).toHaveText('In this article')
+  expect(
+    await contentsToggle.evaluate((summary) => {
+      const style = getComputedStyle(summary)
+      return style.getPropertyValue('user-select') || style.getPropertyValue('-webkit-user-select')
+    }),
+  ).toBe('none')
+  await contentsToggle.press('Enter')
+  await expect(renderSection).toBeVisible()
+  await renderSection.press('Escape')
+  await expect(contents).toBeHidden()
+  await expect(contentsToggle).toBeFocused()
+  await contentsToggle.press('Space')
+  await renderSection.press('Enter')
   await expect(page).toHaveURL(/#render-the-page$/)
+  await expect(contents).toBeHidden()
+  await expect(contentsToggle).toHaveText('Render the page')
+  await expect(contentsToggle).toBeInViewport()
+  const toggleBox = await contentsToggle.boundingBox()
+  const headingBox = await page.locator('h2:target').boundingBox()
+  expect(headingBox!.y).toBeGreaterThan(toggleBox!.y + toggleBox!.height)
   await expect(page.locator('[data-highlight]')).toHaveText('render(input)')
   await expect(page.locator('[data-toolbar]')).toContainText('build.ts')
   await page.evaluate(() => {
@@ -118,6 +164,89 @@ test('article contents, examples and captions are accessible from the keyboard',
     'data-copied',
     'const input = "Hello"\nrender(input)',
   )
+  const section = page.getByRole('link', { name: 'Link to Check the result' })
+  await expect(section).toHaveCSS('cursor', 'pointer')
+  expect(await section.evaluate((link) => link.nextElementSibling?.textContent)).toBe(
+    'Check the result',
+  )
+  await section.press('Enter')
+  const sectionURL = new URL('#check-the-result', page.url()).href
+  await expect(page).toHaveURL(sectionURL)
+  await expect(page.locator('body')).toHaveAttribute('data-copied', sectionURL)
+  await expect(page.getByRole('status')).toHaveText('Section link copied')
+  await expect(
+    page.getByRole('heading', { name: 'Check the result', exact: true }),
+  ).toBeInViewport()
+  await expect(page.getByRole('link', { name: 'Link to Check the café example' })).toHaveCount(0)
+})
+
+test('the sidebar tracks the section while reading and after resizing', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 480 })
+  await page.goto('/writing/article/')
+  const toggle = page.locator('[data-contents] > summary')
+  const contents = page.getByRole('navigation', { name: 'In this article' })
+  await expect(contents).toBeHidden()
+
+  await page.setViewportSize({ width: 1440, height: 480 })
+  await expect(toggle).toBeHidden()
+  await expect(contents).toBeVisible()
+  const current = contents.locator('[aria-current="location"]')
+  await expect(current).toHaveText('Choose an input')
+  const body = page.locator('#post-body')
+  const column = await body.boundingBox()
+  const sidebar = await contents.boundingBox()
+  expect(sidebar!.x).toBeGreaterThan(column!.x + column!.width)
+
+  await body
+    .locator('h2')
+    .nth(1)
+    .evaluate((heading) => heading.scrollIntoView())
+  await expect(current).toHaveText('Render the page')
+  await expect(current).toBeInViewport()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect(current).toHaveText('Check the result')
+  await contents.getByRole('link', { name: 'Choose an input' }).press('Enter')
+  await expect(current).toHaveText('Choose an input')
+  await expect(page.locator('h2:target')).toHaveText('Choose an input')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(toggle).toBeVisible()
+  await expect(contents).toBeHidden()
+  await expect(body.locator('h2').first()).toBeVisible()
+})
+
+test('section links work on touch when clipboard access is denied', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    hasTouch: true,
+    viewport: { width: 390, height: 640 },
+  })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('Clipboard access denied')) },
+    })
+  })
+  await page.goto('/writing/article/')
+  const toggle = page.locator('[data-contents] > summary')
+  await toggle.tap()
+  const nav = page.getByRole('navigation', { name: 'In this article' })
+  await nav.getByRole('link', { name: 'Render the page' }).tap()
+  await expect(nav).toBeHidden()
+  await expect(toggle).toHaveText('Render the page')
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+  const trailBox = await trail.boundingBox()
+  expect((await toggle.boundingBox())!.y).toBeGreaterThanOrEqual(trailBox!.y + trailBox!.height)
+  await toggle.tap()
+  await expect(nav.locator('[aria-current]')).toHaveText('Render the page')
+  await toggle.tap()
+  await page.getByRole('link', { name: 'Link to Render the page' }).tap()
+  await expect(page).toHaveURL(/#render-the-page$/)
+  await expect(page.getByRole('status')).toHaveText('Copy the section link from the address bar')
+  await expect(page.locator('h2:target')).toHaveText('Render the page')
+  await page.close()
 })
 
 test('a missing page offers a direct way home', async ({ page }) => {
@@ -470,10 +599,28 @@ test('navigation and reading work without JavaScript', async ({ browser, baseURL
   await page.getByText('A two-step build', { exact: true }).click()
   await expect(page.locator('#post-body')).toContainText('Start with a source file')
   await expect(page.getByRole('button', { name: 'Copy code' })).toHaveCount(0)
-  await page.getByText('In this article', { exact: true }).press('Enter')
-  await page.getByRole('link', { name: 'Check the result' }).press('Enter')
+  const contents = page.getByRole('navigation', { name: 'In this article' })
+  await contents.getByRole('link', { name: 'Check the result' }).press('Enter')
   await expect(page).toHaveURL(/#check-the-result$/)
-  await page.getByRole('link', { name: 'All writing', exact: true }).press('Enter')
+  const section = page.getByRole('link', { name: 'Link to Choose an input' })
+  await expect(section).toHaveCSS('cursor', 'pointer')
+  await section.press('Enter')
+  await expect(page).toHaveURL(/#choose-an-input$/)
+  await page.goto('/writing/article/#check-the-caf%C3%A9-example')
+  await expect(page.locator('h3:target')).toBeInViewport()
+  const external = page.getByRole('link', { name: 'example guide' })
+  for (const link of [external, page.getByRole('link', { name: /Read the original/ })]) {
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', 'noopener')
+    await expect(link).toHaveAccessibleDescription('Opens in a new tab')
+  }
+  const body = page.locator('#post-body')
+  await expect(body.getByRole('link', { name: 'all writing' })).not.toHaveAttribute('target')
+  await expect(body.getByRole('link', { name: 'the input' })).not.toHaveAttribute('target')
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'All writing' })
+    .press('Enter')
   await expect(page).toHaveURL('/writing/')
   await page.getByRole('link', { name: '← Home' }).press('Enter')
   await expect(page).toHaveURL('/')
@@ -504,6 +651,44 @@ test('article pictures use the figure and text widths without JavaScript', async
       .toEqual(width === 1280 ? [800, 700, 480] : [343, 343, 343])
   }
   await page.close()
+})
+
+test('external web links open in a new tab throughout the site', async ({ page }) => {
+  for (const path of [
+    '/',
+    '/writing/',
+    '/writing/article/',
+    '/writing/output/',
+    '/reading/',
+    '/404/',
+  ]) {
+    await page.goto(path)
+    const incorrect = await page.locator('a[href]').evaluateAll((anchors) =>
+      anchors.flatMap((element) => {
+        const link = element as HTMLAnchorElement
+        const external = /^https?:$/.test(link.protocol) && link.origin !== location.origin
+        const newTab = link.target === '_blank'
+        return external === newTab && (!external || link.relList.contains('noopener'))
+          ? []
+          : [link.href]
+      }),
+    )
+    expect(incorrect, `Link targets on ${path}`).toEqual([])
+  }
+
+  const guideURL = 'https://example.com/guide'
+  await page.context().route(guideURL, (route) => route.fulfill({ body: 'Example guide' }))
+  await page.goto('/writing/article/')
+  await expect(page.getByRole('link', { name: 'reference' })).toHaveAttribute(
+    'rel',
+    'nofollow noopener',
+  )
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('link', { name: 'example guide' }).click(),
+  ])
+  await expect(popup).toHaveURL(guideURL)
+  await expect(page).toHaveURL('/writing/article/')
 })
 
 test('no horizontal overflow or broken media', async ({ page }) => {

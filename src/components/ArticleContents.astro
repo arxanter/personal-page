@@ -1,0 +1,106 @@
+---
+import type { MarkdownHeading } from 'astro'
+
+import styles from './ArticleContents.module.css'
+
+interface Props {
+  sections: MarkdownHeading[]
+}
+const { sections } = Astro.props
+---
+
+<details class={styles.contents} data-contents open>
+  <summary>
+    <span>In this article</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" />
+    </svg>
+  </summary>
+  <nav aria-label="In this article">
+    <ol>
+      {sections.map(({ slug, text }) => (
+        <li>
+          <a href={'#' + encodeURIComponent(slug)}>{text}</a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+</details>
+
+<script>
+  const contents = document.querySelector<HTMLDetailsElement>('[data-contents]')!
+  const summary = contents.querySelector('summary')!
+  const label = summary.querySelector('span')!
+  const nav = contents.querySelector('nav')!
+  const sidebar = matchMedia('(width >= 1150px)')
+  const links = Array.from(nav.querySelectorAll('a'))
+  const headings = links.map((link) =>
+    document.getElementById(decodeURIComponent(link.hash.slice(1))),
+  )
+  let active: HTMLAnchorElement | undefined
+  let positions: number[] = []
+  let bottom = 0
+
+  // Recalculate after layout changes, including expanded code and loaded images.
+  function measure() {
+    positions = headings.map((heading) =>
+      heading ? heading.getBoundingClientRect().top + scrollY : Infinity,
+    )
+    bottom = document.documentElement.scrollHeight - innerHeight - 1
+    updateSection()
+  }
+
+  function updateSection() {
+    const readingLine = scrollY + Math.max(128, innerHeight / 5)
+    const index =
+      bottom > 0 && scrollY >= bottom
+        ? links.length - 1
+        : positions.findLastIndex((top) => top <= readingLine)
+    const next = index < 0 && !sidebar.matches ? undefined : links[Math.max(0, index)]
+    if (next === active) return
+    active?.removeAttribute('aria-current')
+    active = next
+    active?.setAttribute('aria-current', 'location')
+    label.textContent = active?.textContent ?? 'In this article'
+    if (sidebar.matches) revealActiveLink()
+  }
+
+  function revealActiveLink() {
+    if (!active || nav.scrollHeight <= nav.clientHeight) return
+    const bottom = active.offsetTop + active.offsetHeight
+    if (active.offsetTop < nav.scrollTop) nav.scrollTop = active.offsetTop
+    else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight
+  }
+
+  function updateLayout() {
+    contents.open = sidebar.matches
+    contents.toggleAttribute('data-compact', !sidebar.matches)
+    measure()
+  }
+
+  contents.addEventListener('toggle', () => {
+    if (!contents.open || sidebar.matches) return
+    if (nav.getBoundingClientRect().bottom > innerHeight)
+      contents.scrollIntoView({ block: 'start' })
+    revealActiveLink()
+  })
+  contents.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || sidebar.matches || !contents.open) return
+    contents.open = false
+    summary.focus()
+  })
+  document.addEventListener('click', (event) => {
+    if (sidebar.matches || !contents.open || !(event.target instanceof Element)) return
+    if (!contents.contains(event.target) || event.target.closest('a')) contents.open = false
+  })
+  contents.addEventListener('focusout', (event) => {
+    if (!sidebar.matches && event.relatedTarget && !contents.contains(event.relatedTarget as Node))
+      contents.open = false
+  })
+
+  sidebar.addEventListener('change', updateLayout)
+  window.addEventListener('scroll', updateSection)
+  window.addEventListener('resize', measure)
+  new ResizeObserver(measure).observe(document.body)
+  updateLayout()
+</script>

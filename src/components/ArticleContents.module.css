@@ -1,0 +1,115 @@
+.contents {
+  margin-bottom: 26px;
+  border-block: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.contents summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 46px;
+  cursor: pointer;
+  font: 500 16px/1.35 var(--display);
+  /* stylelint-disable-next-line property-no-vendor-prefix -- WebKit requires this spelling. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.contents summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contents svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.contents[open] svg {
+  transform: rotate(180deg);
+}
+
+.contents ol {
+  margin: 0;
+  padding: 0 0 10px 1.55em;
+}
+
+.contents li::marker {
+  font: 13px var(--mono);
+  color: var(--sub);
+}
+
+.contents a {
+  display: block;
+  padding: 11px 4px;
+  color: var(--sub);
+  text-wrap: pretty;
+}
+
+.contents :is(a, summary):focus-visible {
+  outline-offset: -2px;
+}
+
+.contents a:is(:hover, :focus-visible, [aria-current]),
+.contents li:has([aria-current])::marker {
+  color: var(--accent);
+}
+
+.contents a[aria-current] {
+  font-weight: 500;
+}
+
+.contents a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media screen and (width >= 1150px) {
+  .contents {
+    grid-area: 3 / 2;
+    position: sticky;
+    top: var(--trail-height);
+    border-bottom: 0;
+    font-size: 15px;
+  }
+
+  .contents nav {
+    position: relative;
+    max-height: calc(100dvh - var(--trail-height) - 24px);
+    overflow: auto;
+    padding-top: 24px;
+  }
+
+  .contents[open] > summary {
+    display: none;
+  }
+
+  .contents a {
+    padding-block: 7px;
+  }
+}
+
+.contents[data-compact] {
+  position: sticky;
+  top: var(--trail-height);
+  z-index: 1;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  background: var(--bg);
+}
+
+.contents[data-compact] nav {
+  position: absolute;
+  inset: 100% 0 auto;
+  padding-inline: var(--gutter);
+  max-height: min(60dvh, 26rem, 100dvh - var(--trail-height) - 64px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 12px 16px -12px var(--shadow);
+}

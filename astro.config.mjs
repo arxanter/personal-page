@@ -1,4 +1,4 @@
-import { satteri } from '@astrojs/markdown-satteri'
+import { satteri, satteriHeadingIdsPlugin } from '@astrojs/markdown-satteri'
 import sitemap from '@astrojs/sitemap'
 import { defineConfig } from 'astro/config'
 
@@ -12,7 +12,10 @@ export default defineConfig({
   vite: { server: { strictPort: true } },
   integrations: site ? [sitemap()] : [],
   markdown: {
-    processor: satteri({ hastPlugins: [articleMarkup, articleImages] }),
+    processor: satteri({
+      // Assign the usual Astro IDs before adding links that point to them.
+      hastPlugins: [satteriHeadingIdsPlugin(), articleMarkup, articleImages],
+    }),
     shikiConfig: {
       transformers: [
         {

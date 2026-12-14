@@ -82,6 +82,10 @@
   text-underline-offset: 5px;
 }
 
+.read:focus-visible {
+  position: relative;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .paper::before {
     content: '';

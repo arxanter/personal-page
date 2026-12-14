@@ -39,6 +39,36 @@
   line-height: 44px;
 }
 
+@media screen {
+  html:has(.sticky) {
+    --trail-height: 48px;
+
+    scroll-padding-top: var(--trail-height);
+  }
+
+  .sticky ~ main :is([id], a, button) {
+    scroll-margin-top: 20px;
+  }
+
+  .trail.sticky {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: var(--trail-height);
+    padding-block: 0;
+    margin-block: clamp(12px, 3vw - 2px, 26px);
+  }
+
+  /* Cover section anchors and wide examples as they pass behind the links. */
+  .sticky::before {
+    content: '';
+    position: absolute;
+    inset: 0 min(-5vw, -1 * var(--gutter, 0px));
+    z-index: -1;
+    background: var(--bg);
+  }
+}
+
 .heading {
   margin-bottom: 44px;
 }

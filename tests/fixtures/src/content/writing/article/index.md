@@ -34,3 +34,9 @@ render(input)
 ## Check the result
 
 Open the page in a browser.
+
+### Check the café example
+
+See the [example guide](https://example.com/guide), [all writing](/writing/), or [the input](#choose-an-input).
+
+See also the <a href="https://example.com/reference" rel="nofollow">reference</a>.

@@ -2,6 +2,7 @@
 import { render } from 'astro:content'
 
 import ArticleBody from '../../components/ArticleBody.astro'
+import ArticleContents from '../../components/ArticleContents.astro'
 import Page from '../../layouts/Page.astro'
 import {
   getPosts,
@@ -11,6 +12,7 @@ import {
   readingMinutes,
   nextPost,
 } from '../../lib/content'
+import { newTab } from '../../lib/links'
 
 import shared from '../../styles/shared.module.css'
 import styles from './Article.module.css'
@@ -65,7 +67,7 @@ const schema = Astro.site &&
     )}
   </Fragment>
   <article class={styles.piece}>
-    <nav class={shared.trail} aria-label="Breadcrumb">
+    <nav class:list={[shared.trail, shared.sticky]} aria-label="Breadcrumb">
       <a class={shared.more} href="/">
         Home
       </a>
@@ -74,62 +76,48 @@ const schema = Astro.site &&
         All writing
       </a>
     </nav>
-    <div class:list={[shared.meta, styles.meta]}>
-      {kind === 'note' && 'Note · '}
-      <time datetime={isoDate(published)}>{formatDate(published)}</time>
-      {!preview && ' · ' + readingMinutes(post) + ' min read'}
-      {draft ? ' · Draft' : preview ? ' · Preview' : ''}
-    </div>
-    <h1>{title}</h1>
-    {lead && <p class={styles.lead}>{lead}</p>}
-    {tags.length > 0 && (
-      <ul class={styles.tags} aria-label="Topics">
-        {tags.map((tag) => (
-          <li>{tag}</li>
-        ))}
-      </ul>
-    )}
-    {(updated || source) && (
-      <div class={styles.byline}>
-        {updated && (
-          <span>
-            Updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time>
-          </span>
-        )}
-        {source && (
-          <a class={shared.original} href={source.url} hreflang={source.language}>
-            Read the original on {source.name}
-            {source.language === 'ru' ? ' in Russian' : ''} ↗
-          </a>
-        )}
+    <header>
+      <div class:list={[shared.meta, styles.meta]}>
+        {kind === 'note' && 'Note · '}
+        <time datetime={isoDate(published)}>{formatDate(published)}</time>
+        {!preview && ' · ' + readingMinutes(post) + ' min read'}
+        {draft ? ' · Draft' : preview ? ' · Preview' : ''}
       </div>
-    )}
+      <h1>{title}</h1>
+      {lead && <p class={styles.lead}>{lead}</p>}
+      {tags.length > 0 && (
+        <ul class={styles.tags} aria-label="Topics">
+          {tags.map((tag) => (
+            <li>{tag}</li>
+          ))}
+        </ul>
+      )}
+      {(updated || source) && (
+        <div class={styles.byline}>
+          {updated && (
+            <span>
+              Updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time>
+            </span>
+          )}
+          {source && (
+            <a class={shared.original} href={source.url} hreflang={source.language} {...newTab}>
+              Read the original on {source.name}
+              {source.language === 'ru' ? ' in Russian' : ''} ↗
+            </a>
+          )}
+        </div>
+      )}
+    </header>
     <figure class:list={[shared.print, styles.banner]}>
       <img src={'/covers/' + post.id + '.svg'} width="960" height="480" alt="" />
     </figure>
-    {sections.length >= 3 && (
-      <details class={styles.contents}>
-        <summary>In this article</summary>
-        <nav aria-label="In this article">
-          <ol>
-            {sections.map(({ slug, text }) => (
-              <li>
-                <a href={'#' + slug}>{text}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </details>
-    )}
+    {sections.length >= 3 && <ArticleContents sections={sections} />}
     <div class={styles.prose} id="post-body">
-      {post.data.pictures.length ? (
-        <ArticleBody post={post}>
-          <Content />
-        </ArticleBody>
-      ) : (
+      <ArticleBody post={post}>
         <Content />
-      )}
+      </ArticleBody>
     </div>
+    <p data-section-link-status role="status"></p>
     {next && (
       <a href={'/writing/' + next.id + '/'} class={styles.next}>
         <span class:list={[shared.meta, styles.meta]}>Read next</span>
@@ -141,6 +129,31 @@ const schema = Astro.site &&
 
 <script>
   if (navigator.clipboard?.writeText) {
+    const status = document.querySelector<HTMLElement>('[data-section-link-status]')!
+    let statusTimeout: number
+    let latestCopy = 0
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      '#post-body [data-section-link]',
+    )) {
+      link.title = 'Copy link to this section'
+      link.setAttribute('aria-description', 'Copies the section URL')
+      link.addEventListener('click', async (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        const copy = ++latestCopy
+        window.clearTimeout(statusTimeout)
+        status.textContent = ''
+        let message = 'Section link copied'
+        try {
+          await navigator.clipboard.writeText(link.href)
+        } catch {
+          message = 'Copy the section link from the address bar'
+        }
+        if (copy !== latestCopy) return
+        status.textContent = message
+        statusTimeout = window.setTimeout(() => (status.textContent = ''), 2400)
+      })
+    }
+
     for (const example of document.querySelectorAll('#post-body [data-example]')) {
       const code = example.querySelector('code')
       const toolbar = example.querySelector('[data-toolbar]')

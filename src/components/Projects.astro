@@ -1,4 +1,6 @@
 ---
+import { newTab } from '../lib/links'
+
 import shared from '../styles/shared.module.css'
 import styles from './Projects.module.css'
 ---
@@ -16,6 +18,7 @@ import styles from './Projects.module.css'
       <a
         class={shared.more}
         href="https://github.com/arxanter/memora"
+        {...newTab}
         aria-label="View Memora on GitHub"
       >
         GitHub ↗
@@ -31,7 +34,12 @@ import styles from './Projects.module.css'
         </svg>
         Vordy
       </h3>
-      <a class={shared.more} href="https://vordy.app/en/" aria-label="Try Vordy on its website">
+      <a
+        class={shared.more}
+        href="https://vordy.app/en/"
+        {...newTab}
+        aria-label="Try Vordy on its website"
+      >
         Website ↗
       </a>
       <p>Translate words in context and practice saved words with AI-generated exercises.</p>
