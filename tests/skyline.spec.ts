@@ -300,6 +300,42 @@ test('a cyclist and walker pass behind the same palm', async ({ page }) => {
   expect(crossing).toEqual({ wheels: true, walker: true, overTrunk: false })
 })
 
+test('stopped dog walkers keep hold of their leashes in both directions', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-13T11:00:00Z'))
+  await page.addInitScript(() => {
+    // Both dog walkers start in the eight-second stop on the promenade.
+    const seed = [0.2, 0.8, 39 / 324, (2 * 139 + 39) / 417, 0.1]
+    Math.random = () => seed.shift() ?? 0.1
+
+    const hands: DOMPoint[] = []
+    // oxlint-disable-next-line typescript/unbound-method -- The wrappers pass the original canvas context via call.
+    const { lineTo, moveTo } = CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.lineTo = function (x, y) {
+      // In each walker's local coordinates the grip must clear the torso and legs.
+      if (this.canvas.id === 'beach' && x > 2 && y < -4) {
+        hands.push(new DOMPoint(x, y).matrixTransform(this.getTransform()))
+      }
+      lineTo.call(this, x, y)
+    }
+    CanvasRenderingContext2D.prototype.moveTo = function (x, y) {
+      if (this.canvas.id === 'beach' && this.strokeStyle === '#52667c') {
+        const transform = this.getTransform()
+        const start = new DOMPoint(x, y).matrixTransform(transform)
+        const side = transform.a > 0 ? 'eastboundLeash' : 'westboundLeash'
+        this.canvas.dataset[side] = String(
+          hands.some((hand) => Math.hypot(hand.x - start.x, hand.y - start.y) < 0.01),
+        )
+      }
+      moveTo.call(this, x, y)
+    }
+  })
+
+  await page.goto('/')
+  const beach = page.locator('#beach')
+  await expect(beach).toHaveAttribute('data-eastbound-leash', 'true')
+  await expect(beach).toHaveAttribute('data-westbound-leash', 'true')
+})
+
 test('daytime workout moves from the bar to the bike while the court is active', async ({
   page,
 }) => {

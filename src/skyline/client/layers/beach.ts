@@ -83,10 +83,12 @@ function beach(
     lie = 0,
     pace = 1,
     depth = 0,
+    withDog = false,
   ) {
     ctx.save()
     const scale = 1 - 0.19 * depth
-    ctx.translate(x, pathY(y, depth))
+    const ground = pathY(y, depth)
+    ctx.translate(x, ground)
     ctx.scale(direction * scale, scale)
     // Anchor the stride to distance so feet come to rest when the walker stops.
     const step = distance * 0.7
@@ -95,6 +97,8 @@ function beach(
     const lean = sit * 0.24 + lie * 1.27
     const shoulderX = -Math.sin(lean) * 4
     const shoulderY = hip - Math.cos(lean) * 4
+    const armSwing = stride * 2.3 - sit * 3
+    const armY = shoulderY + 3.6 - lie * 3.5
     for (const side of [-1, 1]) {
       const knee = hip * 0.5 - 2.25 * sit + lie * (1.9 + side * 0.4)
       line(
@@ -107,15 +111,12 @@ function beach(
         stride * side * 2.7 + (6.6 + side * 0.6) * sit,
         -Math.max(0, side * Math.cos(step)) * (1 - sit) * pace,
       )
-      line(
-        ink,
-        1.2,
-        shoulderX,
-        shoulderY,
-        shoulderX - stride * side * 2.3 + side * sit * 3,
-        shoulderY + 3.6 - lie * 3.5,
-      )
     }
+    // Keep the leash hand ahead of the torso even when the stride stops.
+    const handX = withDog ? 2.8 + stride * 0.4 : shoulderX + armSwing
+    const handY = withDog ? shoulderY + 3 - stride * 0.3 : armY
+    line(ink, 1.2, shoulderX, shoulderY, shoulderX - armSwing, armY)
+    line(ink, 1.2, shoulderX, shoulderY, handX, handY)
     line(shirt, 2.9, 0, hip - 0.4, shoulderX, shoulderY)
     dot(
       shoulderX - Math.sin(lean) * 2.65 + 0.35,
@@ -124,35 +125,39 @@ function beach(
       ink,
     )
     ctx.restore()
+    if (withDog) dog(x, ground, direction, 1 - pace, handX * scale, handY * scale)
   }
 
-  function dog(owner: number, y: number, dir: number, rest: number, coat: string) {
+  function dog(owner: number, y: number, dir: number, rest: number, handX: number, handY: number) {
+    const coat = dir > 0 ? '#84441e' : '#374f6a'
     const trot = 1 - rest
     const gap = 12 + 1.6 * Math.sin(t * 1.45) * trot
     const step = Math.sin(t * 10 + owner * 0.24) * trot
     const sniff = smooth((Math.cos(t * 1.3) - 0.45) * 2)
     const x = owner + dir * gap
-    const ground = y + 1.25 - 0.44 * Math.abs(step)
+    const offsetY = 1.25 - 0.44 * Math.abs(step)
+    const head = -5.4 + 2.6 * sniff
+    const collarX = 1.55
+    const collarY = head + 1.3
     ctx.save()
-    ctx.translate(x, ground)
+    ctx.translate(x, y + offsetY)
     ctx.scale(dir, 1)
-    ctx.strokeStyle = '#52667c'
-    ctx.lineWidth = 0.8
-    ctx.beginPath()
-    ctx.moveTo(-gap + 2, -6.5 + rest * 4)
-    ctx.quadraticCurveTo(-gap * 0.36, -1, 2, -4 + sniff)
-    ctx.stroke()
     for (const side of [-1, 1]) {
       line(coat, 1.2, -2.2, -2.9, -2.3 + step * side * 1.35 - rest, 0)
       line(coat, 1.2, 2, -3, 2 - step * side * 1.45, 0)
     }
     line(coat, 1.2, -2, -3, -4.6, -4.3, -5.1 + Math.sin(t * 6) * 0.8, -6 + rest)
     line(coat, 2.8, -2.1, -3 + rest * 1.6, 2, -3, 3, -5 + sniff * 2)
-    const head = -5.4 + 2.6 * sniff
     dot(3.55, head, 1.73, coat)
     line(ink, 1.5, 4.2, head + 0.48, 5.55, head + 0.48)
     line(ink, 1.45, 2.45, head - 0.7, 2.2, head + 1)
-    line('#cf4b22', 1.05, 1.55, head + 1.3, 3.3, head + 2)
+    ctx.strokeStyle = '#52667c'
+    ctx.lineWidth = 0.8
+    ctx.beginPath()
+    ctx.moveTo(handX - gap, handY - offsetY)
+    ctx.quadraticCurveTo(-gap * 0.36, -1.5, collarX, collarY)
+    ctx.stroke()
+    line('#cf4b22', 1.05, collarX, collarY, 3.3, head + 2)
     ctx.restore()
   }
 
@@ -233,12 +238,11 @@ function beach(
     const y = walkwayY + dir * 1.2 + 0.75 * Math.sin(path * (dir > 0 ? 0.14 : 0.19))
     const depth = behindBars(x)
     const pace = group.night ? 1 : 1 - smooth(time - 34) + smooth(time - 43)
-    person(x, y, dir, distance, dir > 0 ? ink : '#196176', 0, 0, pace, depth)
+    person(x, y, dir, distance, dir > 0 ? ink : '#196176', 0, 0, pace, depth, group.dog)
     if (pair) {
       const other = x - dir * (9 - 1.4 * Math.cos(path * 0.23))
       person(other, y + 1, dir, distance - 1, orange, 0, 0, pace, behindBars(other))
     }
-    if (group.dog) dog(x, pathY(y, depth), dir, 1 - pace, dir > 0 ? '#84441e' : '#374f6a')
   }
 
   // Two independent visits. One sunbather stretches out, the other stays seated.
