@@ -11,6 +11,28 @@ import { printV1 } from '../src/lib/print.ts'
 const dir = 'tests/fixtures/dist'
 const read = (file) => readFileSync(join(dir, file), 'utf8')
 
+await test('external and inline modules link to public client source maps', () => {
+  const maps = globSync('_astro/*.js.map', { cwd: dir })
+  const linked = new Set()
+  for (const file of globSync(['**/*.html', '_astro/*.js'], { cwd: dir })) {
+    for (const [, url] of read(file).matchAll(/\/\/# sourceMappingURL=([^\s<]+)/g)) {
+      assert.match(url, /^\/_astro\/.+\.js\.map$/)
+      linked.add(url.slice(1))
+    }
+  }
+  assert.ok(maps.length > 0)
+  assert.deepEqual(linked, new Set(maps))
+  for (const file of maps) {
+    const map = JSON.parse(read(file))
+    assert.ok(map.mappings.length > 0)
+    assert.ok(map.sources.some((source) => source.includes('/src/')))
+    for (const [index, source] of map.sources.entries()) {
+      assert.doesNotMatch(source, /\/src\/(?:content|pages\/studio)\//)
+      assert.ok(map.sourcesContent[index], source)
+    }
+  }
+})
+
 await test('robots.txt allows crawling and advertises only a published sitemap', () => {
   const site = process.env.SITE_URL
   const rules = read('robots.txt').split('\n').filter(Boolean)

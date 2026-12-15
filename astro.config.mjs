@@ -10,7 +10,30 @@ export default defineConfig({
   output: 'static',
   build: { inlineStylesheets: 'always' },
   server: { host: '127.0.0.1', port: 8000 },
-  vite: { server: { strictPort: true } },
+  vite: {
+    server: { strictPort: true },
+    environments: { client: { build: { sourcemap: true } } },
+    plugins: [
+      {
+        name: 'client-source-maps',
+        applyToEnvironment: (env) => env.name === 'client',
+        generateBundle(_, bundle) {
+          for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk' || !chunk.sourcemapFileName) continue
+            if (chunk.facadeModuleId?.includes('/src/pages/studio/')) {
+              delete bundle[chunk.sourcemapFileName]
+              continue
+            }
+            // Astro inlines small modules. Relative map URLs would resolve against the page.
+            chunk.code = chunk.code.replace(
+              /\/\/# sourceMappingURL=.+$/,
+              '//# sourceMappingURL=/' + chunk.sourcemapFileName,
+            )
+          }
+        },
+      },
+    ],
+  },
   integrations: site ? [sitemap()] : [],
   markdown: {
     processor: satteri({

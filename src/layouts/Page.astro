@@ -23,6 +23,7 @@ const {
   homeLink,
 } = Astro.props
 const pageTitle = title ? title + ' · Anton Zhedik' : 'Anton Zhedik · Lead Engineer at Manychat'
+const sourceUrl = 'https://github.com/arxanter/personal-page'
 const absolute = (path: string) => Astro.site && new URL(path, Astro.site)
 const preview = absolute(image ?? panorama.src)
 const previewAlt = image
@@ -102,11 +103,7 @@ const previewAlt = image
       <span>Anton Zhedik · Barcelona</span>
       <ThemePicker />
       <div class={styles.links}>
-        <a
-          href="https://github.com/arxanter/personal-page"
-          {...newTab}
-          aria-label="Source on GitHub"
-        >
+        <a href={sourceUrl} {...newTab} aria-label="Source on GitHub">
           Source<span> on GitHub</span> ↗
         </a>
         <a href="#top" aria-label="Back to top">
@@ -114,5 +111,19 @@ const previewAlt = image
         </a>
       </div>
     </footer>
+    <script is:inline define:vars={{ sourceUrl }}>
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          console.log(
+            '%cThis isn’t an error. I just wanted to get your attention.',
+            'background: #be3913; color: #fcfaf5; font-weight: bold; padding: 3px 6px',
+          )
+          console.log(
+            'Thanks for being curious about how this site works and how well it runs. Happy exploring!',
+          )
+          console.log('You can always find the source on GitHub → ' + sourceUrl)
+        }, 2000)
+      })
+    </script>
   </body>
 </html>
